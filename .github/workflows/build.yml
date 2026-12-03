@@ -85,3 +85,7 @@ jobs:
 
           retry-attempts: 2
           retry-delay: 10000
+
+          # 某个平台失败（例如项目仍在审核中）时不让整个发布中断，
+          # 其他平台照常发布。详细错误见该步骤的日志。
+          fail-mode: warn
