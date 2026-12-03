@@ -46,7 +46,7 @@ public final class GuideCommand {
     private static int open(CommandSourceStack source, String page) {
         Guide guide = ModGuide.getGuide();
         if (guide == null) {
-            source.sendFailure(Component.literal("[精妙存储元件] 指南尚未加载完成，请稍后重试。"));
+            source.sendFailure(Component.literal("[Sophisticated-Cells] 指南尚未加载完成，请稍后重试。"));
             return 0;
         }
 
@@ -60,9 +60,9 @@ public final class GuideCommand {
             return 1;
         } catch (Throwable t) {
             // GuideME 内部 API 变动时给出可操作提示，而不是崩溃
-            SophisticatedCells.LOGGER.error("[Sophisticated Storage Cells] failed to open guide", t);
+            SophisticatedCells.LOGGER.error("[Sophisticated-Cells] failed to open guide", t);
             source.sendFailure(Component.literal(
-                    "[精妙存储元件] 无法打开指南，可改用命令：/guidemec guide sophisticated_cells:guide open"));
+                    "[Sophisticated-Cells] 无法打开指南，可改用命令：/guidemec guide sophisticated_cells:guide open"));
             return 0;
         }
     }

@@ -15,7 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 精妙存储元件（Sophisticated Storage Cells）。
+ * Sophisticated-Cells。
  *
  * <p>让精妙存储（Sophisticated Storage / Backpacks）的箱子、木桶和背包，
  * 作为 AE2 存储元件直接放进 ME 驱动器使用，容量、类型与升级行为与原容器一致。</p>
@@ -28,7 +28,7 @@ public class SophisticatedCells {
 
     public SophisticatedCells(IEventBus modBus, ModContainer container) {
         SophisticatedCellHandler.register();
-        LOGGER.info("[Sophisticated Storage Cells] registered AE2 cell handler for Sophisticated containers");
+        LOGGER.info("[Sophisticated-Cells] registered AE2 cell handler for Sophisticated containers");
 
         modBus.addListener(this::commonSetup);
     }
@@ -53,6 +53,6 @@ public class SophisticatedCells {
                 registered++;
             }
         }
-        LOGGER.info("[Sophisticated Storage Cells] linked AE2 upgrade cards to {} container items", registered);
+        LOGGER.info("[Sophisticated-Cells] linked AE2 upgrade cards to {} container items", registered);
     }
 }

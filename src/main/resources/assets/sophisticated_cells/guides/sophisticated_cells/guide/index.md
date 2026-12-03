@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: 精妙存储元件
+  title: Sophisticated-Cells
   position: 0
 ---
 

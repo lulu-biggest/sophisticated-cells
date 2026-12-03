@@ -1,4 +1,4 @@
-# 精妙元件 sophisticated cells
+# Sophisticated-Cells
 
 **简体中文** | [English](README_en.md)
 
