@@ -162,6 +162,7 @@ Several quirks of Sophisticated and AE2 had to be worked around:
 2. **Filter/Void and similar upgrades are inactive in cell mode** — intentional, to avoid items being silently destroyed on the AE network
 3. **Infinity Upgrade is exclusive** — a Sophisticated rule; it cannot be installed while other upgrades are present
 4. **AE2 cards are not drawn as icons in the content preview** — the preview only renders Sophisticated's own upgrades; AE2 cards are listed in the tooltip text
+5. **The partition list is lost when the container goes through a block** — after marking a partition in the Cell Workbench, placing the container in the world and breaking it again clears the list. The partition lives in an AE2 item component, which Sophisticated's block place/break flow does not carry over. Fuzzy mode and AE2 cards are affected the same way. **Avoid placing a configured container back into the world for now**
 
 ---
 

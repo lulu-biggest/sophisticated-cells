@@ -121,6 +121,7 @@ No Storage Bus needed, no extra channel consumed, and capacity follows the conta
 2. **Filter/Void and similar upgrades are inactive in cell mode** — intentional, to avoid items being silently destroyed on the AE network
 3. **Infinity Upgrade is exclusive** — a Sophisticated rule; it cannot be installed while other upgrades are present
 4. **AE2 cards are not drawn as icons in the content preview** — they are listed in the tooltip text instead
+5. **The partition list is lost when the container goes through a block** — placing a configured container in the world and breaking it again clears the list, because the partition lives in an AE2 item component that the block place/break flow does not carry over. Fuzzy mode and AE2 cards are affected the same way
 
 ---
 
@@ -191,6 +192,7 @@ Sophisticated Storage / Backpacks / Core, Applied Energistics 2 and GuideME rema
 2. 过滤器、虚空等升级在元件模式下不生效（刻意设计，避免物品被静默销毁）
 3. 无限升级是独占的（精妙本体规则）
 4. AE2 卡在内容预览中不显示为图标，改在悬浮提示文本中列出
+5. 白名单在方块往返后丢失（容器放回世界再破坏拾取会清空分区）
 
 ## 许可证
 

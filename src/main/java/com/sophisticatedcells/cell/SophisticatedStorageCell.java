@@ -16,6 +16,7 @@ import appeng.core.definitions.AEItems;
 import appeng.items.contents.CellConfig;
 import appeng.util.ConfigInventory;
 import appeng.util.prioritylist.IPartitionList;
+import com.sophisticatedcells.SophisticatedCells;
 import com.sophisticatedcells.util.CellSummaryHelper;
 import com.sophisticatedcells.util.CellWrapperHelper;
 import net.minecraft.network.chat.Component;
@@ -28,6 +29,8 @@ import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler;
+import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeHandler;
+import net.p3pp3rf1y.sophisticatedcore.upgrades.infinity.InfinityUpgradeItem;
 import net.p3pp3rf1y.sophisticatedstorage.item.StackStorageWrapper;
 
 /**
@@ -354,20 +357,38 @@ public class SophisticatedStorageCell implements StorageCell {
         return false;
     }
 
-    /** 是否装有无限升级（此时槽位可无限存取，需按无限语义处理）。 */
+    /**
+     * 是否装有无限升级（此时槽位可无限存取，需按无限语义处理）。
+     *
+     * <p><b>不能用「槽位上限 ≥ Integer.MAX_VALUE」来判断</b>：Omega 堆叠升级的倍率本身就是
+     * {@code 2147483647}，算上 ×64 后上限同样是天文数字，会被误判成无限升级，
+     * 进而把每次插入都当成「吸收」，导致每种物品只存进 1 个、其余被吞掉。</p>
+     *
+     * <p>这里改为直接检查升级仓库里是否真的装了无限升级物品。</p>
+     */
     private boolean hasInfiniteSlots(InventoryHandler inv) {
         // 升级不会在 cell 生命周期内变化，缓存避免每次 IO 都全槽扫描
         if (infiniteSlotsCache < 0) {
-            infiniteSlotsCache = 0;
-            for (int slot = 0; slot < inv.getSlots(); slot++) {
-                // isInfinite 只在槽非空时为真；空的无限槽要靠上限是否为 MAX_VALUE 判断
-                if (inv.isInfinite(slot) || inv.getSlotLimit(slot) >= Integer.MAX_VALUE) {
-                    infiniteSlotsCache = 1;
-                    break;
-                }
-            }
+            infiniteSlotsCache = hasInfinityUpgrade() ? 1 : 0;
         }
         return infiniteSlotsCache == 1;
+    }
+
+    /** 升级仓库中是否存在无限升级（含生存版）。 */
+    private boolean hasInfinityUpgrade() {
+        try {
+            UpgradeHandler handler = wrapper().getUpgradeHandler();
+            for (int slot = 0; slot < handler.getSlots(); slot++) {
+                ItemStack upgrade = handler.getStackInSlot(slot);
+                if (!upgrade.isEmpty() && upgrade.getItem() instanceof InfinityUpgradeItem) {
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            SophisticatedCells.LOGGER.warn(
+                    "[Sophisticated-Cells] failed to inspect upgrades for infinity check", e);
+        }
+        return false;
     }
 
     /** 单槽位真实上限（含限类木桶的基础倍率）。 */
@@ -487,8 +508,8 @@ public class SophisticatedStorageCell implements StorageCell {
                 continue;
             }
 
-            // 空槽：若被无限部件覆盖，只放 1 个样板，其余吸收
-            if (inv.getSlotLimit(slot) >= Integer.MAX_VALUE) {
+            // 空槽：若该槽被无限部件覆盖，只放 1 个样板，其余吸收
+            if (inv.isInfinite(slot)) {
                 if (mode == Actionable.MODULATE) {
                     inv.setStackInSlot(slot, key.toStack(1));
                 }

@@ -8,6 +8,7 @@ import appeng.items.contents.CellConfig;
 import com.sophisticatedcells.util.CellWrapperHelper;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -58,11 +59,35 @@ public final class CellTooltipHandler {
         }
     }
 
+    /**
+     * 创建用于悬浮提示的只读包装器。
+     *
+     * <p>精妙存储 1.6.17+ 提供 {@code fromStackForPreview}（不触发 {@code onInit}，
+     * 避免重置共享缓存的 slotTracker）；更早的版本只有 {@code fromStack}。</p>
+     *
+     * <p>这里用反射探测，避免在旧版本上因符号缺失抛 {@link NoSuchMethodError}。</p>
+     */
+    private static IStorageWrapper createStoragePreviewWrapper(ItemStack stack) {
+        HolderLookup.Provider registries = ClientRegistryAccess.registries();
+        try {
+            java.lang.reflect.Method m = StackStorageWrapper.class.getMethod(
+                    "fromStackForPreview", HolderLookup.Provider.class, ItemStack.class);
+            return (IStorageWrapper) m.invoke(null, registries, stack);
+        } catch (NoSuchMethodException e) {
+            // 旧版本（1.6.16 及更早）：回退到 fromStack
+            return StackStorageWrapper.fromStack(registries, stack);
+        } catch (ReflectiveOperationException e) {
+            SophisticatedCells.LOGGER.warn(
+                    "[Sophisticated-Cells] failed to build preview wrapper, falling back to fromStack", e);
+            return StackStorageWrapper.fromStack(registries, stack);
+        }
+    }
+
     private static void appendCellInfo(java.util.List<Component> tooltip, ItemStack stack) {
         boolean isBackpack = stack.getItem() instanceof BackpackItem;
         IStorageWrapper wrapper = isBackpack
                 ? BackpackWrapper.fromStack(stack)
-                : StackStorageWrapper.fromStackForPreview(ClientRegistryAccess.registries(), stack);
+                : createStoragePreviewWrapper(stack);
 
         InventoryHandler inv = wrapper.getInventoryHandler();
         // 刚进游戏时预览包装器的槽位上限可能尚未按升级算好（初始化顺序问题），
