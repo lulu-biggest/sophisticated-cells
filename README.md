@@ -1,4 +1,6 @@
-# 精妙存储元件 · Sophisticated Storage Cells
+# 精妙元件 sophisticated cells
+
+**简体中文** | [English](README_en.md)
 
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-green)](https://www.minecraft.net/)
 [![NeoForge](https://img.shields.io/badge/NeoForge-21.1.267+-orange)](https://neoforged.net/)
