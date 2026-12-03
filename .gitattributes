@@ -1,0 +1,14 @@
+# 统一换行符，避免 Windows 上提交后 Linux CI 无法执行脚本
+* text=auto
+
+# 脚本必须用 LF，否则 Linux 上会报 "bad interpreter"
+gradlew text eol=lf
+*.sh text eol=lf
+
+# Windows 批处理用 CRLF
+*.bat text eol=crlf
+
+# 二进制文件不做换行转换
+*.jar binary
+*.png binary
+*.ogg binary
