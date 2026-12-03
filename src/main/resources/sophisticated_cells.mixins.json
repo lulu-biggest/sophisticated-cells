@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.sophisticatedcells.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CellWorkbenchBlockEntityMixin",
+    "RestrictedInputSlotMixin",
+    "StackStorageWrapperMixin",
+    "UpgradesMixin",
+    "WoodStorageBlockItemMixin"
+  ],
+  "client": [],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "item_settings": {
+    "display_name": {
+      "text": "精妙存储元件指南"
+    },
+    "tooltip_lines": [
+      {
+        "text": "精妙容器作为 AE2 存储元件的说明",
+        "color": "gray"
+      }
+    ]
+  },
+  "default_language": "zh_cn"
+}

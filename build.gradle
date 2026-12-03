@@ -1,0 +1,89 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    // AE2 发布在 Maven Central（group: org.appliedenergistics）
+    mavenCentral()
+
+    // 精妙系列与 GuideME 通过 Modrinth Maven 获取
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter {
+            includeGroup 'maven.modrinth'
+        }
+    }
+}
+
+dependencies {
+    // 应用能源 2（提供 ICellHandler / StorageCell 等 API）
+    implementation 'org.appliedenergistics:appliedenergistics2:19.2.20'
+
+    // GuideME：AE2 的游戏内指南书框架，本模组用它提供指南
+    implementation 'maven.modrinth:guideme:QeYKsstN'
+
+    // 精妙三件套：容器本体、升级系统、背包
+    implementation 'maven.modrinth:sophisticated-core:rgBL8ySN'
+    implementation 'maven.modrinth:sophisticated-storage:Nvhhh8x5'
+    implementation 'maven.modrinth:sophisticated-backpacks:8YikAvYD'
+}
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client {
+            client()
+            gameDirectory = file('run')
+        }
+        server {
+            server()
+            gameDirectory = file('run-server')
+            programArgument '--nogui'
+        }
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+
+    mods {
+        sophisticated_cells {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
+        expand 'mod_id': mod_id,
+               'mod_version': mod_version,
+               'mod_name': mod_name,
+               'mod_authors': mod_authors,
+               'mod_description': mod_description,
+               'mod_license': mod_license
+    }
+}

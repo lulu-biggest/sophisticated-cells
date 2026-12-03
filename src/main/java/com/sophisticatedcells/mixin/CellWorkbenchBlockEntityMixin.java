@@ -1,0 +1,28 @@
+package com.sophisticatedcells.mixin;
+
+import appeng.api.storage.cells.ICellWorkbenchItem;
+import appeng.blockentity.misc.CellWorkbenchBlockEntity;
+import appeng.api.inventories.ISegmentedInventory;
+import com.sophisticatedcells.upgrade.SophisticatedCellWorkbenchItem;
+import com.sophisticatedcells.util.CellWrapperHelper;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/**
+ * 让元件工作台把精妙容器物品当成可编辑元件：{@code getCell()} 对容器物品返回合成适配器。
+ */
+@Mixin(CellWorkbenchBlockEntity.class)
+public abstract class CellWorkbenchBlockEntityMixin {
+
+    @Inject(method = "getCell", at = @At("HEAD"), cancellable = true)
+    private void soph$getCell(CallbackInfoReturnable<ICellWorkbenchItem> cir) {
+        var cellInv = ((ISegmentedInventory) this).getSubInventory(ISegmentedInventory.CELLS);
+        ItemStack stack = cellInv.getStackInSlot(0);
+        if (!stack.isEmpty() && CellWrapperHelper.isContainer(stack)) {
+            cir.setReturnValue(new SophisticatedCellWorkbenchItem(stack));
+        }
+    }
+}

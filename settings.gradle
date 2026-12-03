@@ -1,0 +1,10 @@
+pluginManagement {
+    repositories {
+        maven { url = 'https://neoforged.forgecdn.net/releases' }
+        maven { url = 'https://plugins.gradle.org/m2/' }
+        maven { url = 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'sophisticated-cells'
