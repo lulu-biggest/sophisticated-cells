@@ -83,12 +83,16 @@
 需要 **JDK 21**。依赖自动从 Maven Central 与 Modrinth Maven 拉取，无需手动下载。
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/lulu-biggest/sophisticated-cells.git
 cd sophisticated-cells
 ./gradlew build          # Windows: gradlew.bat build
 ```
 
 产物：`build/libs/sophisticated_cells-<version>.jar`
+
+> 依赖版本在 `build.gradle` 中以 **Modrinth 版本 ID** 固定（如 `maven.modrinth:sophisticated-core:rgBL8ySN`）。
+> 升级依赖时，可到 [Modrinth API](https://api.modrinth.com/v2/project/sophisticated-core/version?game_versions=%5B%221.21.1%22%5D)
+> 查询新版 `id` 后替换。AE2 走 Maven Central，直接用版本号。
 
 ### 开发环境运行
 
@@ -159,6 +163,12 @@ src/main/resources/assets/sophisticated_cells/
 本模组**不包含**任何第三方模组的代码或资源，构建时通过 Maven 从公开仓库获取依赖。
 「Sophisticated Storage」「Sophisticated Backpacks」「Applied Energistics 2」「GuideME」
 的版权归各自作者所有。
+
+---
+
+## 更新日志
+
+见 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
