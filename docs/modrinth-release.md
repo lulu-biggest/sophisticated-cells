@@ -55,40 +55,38 @@ NeoForge
 ```markdown
 # Sophisticated-Cells
 
-让 **精妙存储**（Sophisticated Storage）与 **精妙背包**（Sophisticated Backpacks）的箱子、木桶和背包，
-直接作为 **AE2 存储元件** 插进 ME 驱动器使用。
+**Use Sophisticated Storage chests and barrels, plus backpacks from Sophisticated Backpacks, directly as AE2 storage cells inside ME Drives.**
 
-Lets Sophisticated Storage chests, barrels and backpacks work directly as AE2 storage cells inside ME Drives.
+No Storage Bus needed, no extra channel consumed, and capacity follows the container itself.
 
-> 📖 游戏内自带完整指南：悬停任意容器物品 **按住 G** 打开，或运行 `/sccguide`
-> In-game guide bundled: **hold G** while hovering a container, or run `/sccguide`
+> 📖 A full in-game guide is bundled — hover any container item and **hold G**, or run `/sccguide`.
 
 ---
 
-## ✨ 特性 Features
+## ✨ Features
 
-| 功能 | 说明 |
+| Feature | Description |
 |---|---|
-| **容器即元件** | 箱子、木桶、限类木桶、背包直接放进 ME 驱动器 |
-| **物品存储** | 槽位与容量完全跟随容器本体 |
-| **流体存储** | 背包 + 储罐升级 |
-| **白名单** | 元件工作台内 63 个标记槽位，**无需升级卡** |
-| **AE2 升级卡** | 模糊卡、反向卡、溢出销毁卡 |
-| **精妙升级** | 堆叠升级、储罐升级、无限升级 |
-| **悬浮提示** | 槽位 / 容量 / 剩余可存 / 流体 / 分区状态 |
-| **内容预览** | 按住左 Shift 显示物品图标与数量 |
-| **指示灯** | 与 AE2 原生元件一致的绿/蓝/橙/红四色 |
+| **Container as cell** | Chests, barrels, limited barrels and backpacks go straight into an ME Drive |
+| **Item storage** | Slots and capacity follow the container exactly |
+| **Fluid storage** | Backpack + Tank Upgrade (chests/barrels have no tank upgrade) |
+| **Partition list** | 63 filter slots in the Cell Workbench, **no upgrade card required** |
+| **AE2 cards** | Fuzzy Card, Inverter Card, Overflow Destruction Card — one of each |
+| **Sophisticated upgrades** | Stack, Tank and Infinity upgrades |
+| **Tooltip** | Slots / capacity / remaining / fluid / partition state / AE2 cards |
+| **Content preview** | Hold Left Shift to show stored item icons and counts |
+| **LED status** | Green / blue / orange / red, matching native AE2 cells |
 
-- ✅ **No Storage Bus needed** — 不占用额外频道
-- ✅ **Keeps container contents** — 放进驱动器不会清空容器
-- ✅ **Native AE2 semantics** — 分区只限制存入，符合同类元件行为
-- ✅ **Full in-game guide** — 8 页指南，支持按 G 打开
+- ✅ **No Storage Bus needed** — no extra channel consumed
+- ✅ **Keeps container contents** — inserting into a drive never clears the container
+- ✅ **Native AE2 semantics** — the partition list only restricts insertion
+- ✅ **Full in-game guide** — 8 pages, openable with G
 
 ---
 
-## 📦 环境要求 Requirements
+## 📦 Requirements
 
-| 项目 | 版本 |
+| Mod | Version |
 |---|---|
 | Minecraft | 1.21.1 |
 | NeoForge | 21.1.267+ |
@@ -96,67 +94,109 @@ Lets Sophisticated Storage chests, barrels and backpacks work directly as AE2 st
 | [Sophisticated Storage](https://modrinth.com/mod/sophisticated-storage) | 1.6.24+ |
 | [Sophisticated Backpacks](https://modrinth.com/mod/sophisticated-backpacks) | 3.26.23+ |
 
-> **Sophisticated Core** 与 **GuideME** 会随上述模组自动安装。
+> **Sophisticated Core** and **GuideME** are pulled in automatically by the mods above.
 
 ---
 
-## 🚀 使用 Usage
+## 🚀 Usage
+
+1. Drag a container into any empty slot of an **ME Drive**
+2. To configure a partition list or upgrades, put the container into an **AE2 Cell Workbench**
+3. Take it out and put it back into the drive for changes to take effect
+
+### Partition behavior
+
+| State | Behavior |
+|---|---|
+| Nothing marked | Everything can be stored |
+| Items marked | **Only marked items/fluids can be inserted** |
+
+> The partition list **only restricts insertion**. Extracting existing contents and network visibility are unaffected.
+
+---
+
+## ⚠️ Known Limitations
+
+1. **Tank Upgrade is backpack-only** — chests/barrels have no such upgrade in Sophisticated, so they cannot store fluids
+2. **Filter/Void and similar upgrades are inactive in cell mode** — intentional, to avoid items being silently destroyed on the AE network
+3. **Infinity Upgrade is exclusive** — a Sophisticated rule; it cannot be installed while other upgrades are present
+4. **No JEI drag-and-drop marking** — partition slots must be clicked with an item in hand
+5. **AE2 cards are not drawn as icons in the content preview** — they are listed in the tooltip text instead
+
+---
+
+## 🔧 Technical
+
+- Dependencies are resolved from Maven at build time — **no third-party jars are bundled**
+- 5 mixins bridge the API gaps between Sophisticated and AE2
+- Partition lists and infinity-slot checks are cached; summary writes are throttled per tick
+
+---
+
+## 📄 License
+
+[MIT](https://github.com/lulu-biggest/sophisticated-cells/blob/main/LICENSE)
+
+Sophisticated Storage / Backpacks / Core, Applied Energistics 2 and GuideME remain the property of their respective authors.
+
+---
+
+## 🙏 Credits
+
+- **P3pp3rF1y** — Sophisticated Storage / Backpacks / Core
+- **Applied Energistics 2 team** — AE2 and its storage cell API
+- **GuideME** — in-game guidebook framework
+
+---
+
+## 🔗 Links
+
+- [Source](https://github.com/lulu-biggest/sophisticated-cells)
+- [Issues](https://github.com/lulu-biggest/sophisticated-cells/issues)
+- [Changelog](https://github.com/lulu-biggest/sophisticated-cells/blob/main/CHANGELOG.md)
+
+---
+
+# 中文说明
+
+让 **精妙存储**（Sophisticated Storage）与 **精妙背包**（Sophisticated Backpacks）的箱子、木桶和背包，
+直接作为 **AE2 存储元件** 插进 ME 驱动器使用。不需要存储总线，不占用额外频道。
+
+> 📖 游戏内自带完整指南：悬停任意容器物品 **按住 G** 打开，或运行 `/sccguide`。
+
+## 功能
+
+| 功能 | 说明 |
+|---|---|
+| 容器即元件 | 箱子、木桶、限类木桶、背包直接放进 ME 驱动器 |
+| 物品存储 | 槽位与容量完全跟随容器本体 |
+| 流体存储 | 背包 + 储罐升级 |
+| 白名单 | 元件工作台内 63 个标记槽位，**无需升级卡** |
+| AE2 升级卡 | 模糊卡、反向卡、溢出销毁卡，各限 1 张 |
+| 精妙升级 | 堆叠升级、储罐升级、无限升级 |
+| 悬浮提示 | 槽位 / 容量 / 剩余可存 / 流体 / 分区状态 |
+| 内容预览 | 按住左 Shift 显示物品图标与数量 |
+| 指示灯 | 与 AE2 原生元件一致的绿/蓝/橙/红四色 |
+
+## 使用
 
 1. 把容器拖进 **ME 驱动器**的任意空槽
 2. 需要配置白名单或升级时，把容器放进 **AE2 元件工作台**
 3. 配置完成后取出，放回驱动器生效
 
-### 白名单行为
+**白名单只限制存入**，不影响已存物品的取出与网络显示。
 
-| 状态 | 行为 |
-|---|---|
-| 未标记 | 全部可存 |
-| 已标记 | **只接受被标记的物品/流体存入** |
+## 已知限制
 
-> 白名单**只限制存入**，不影响已存物品的取出与网络显示。
+1. 储罐升级仅背包可用（箱子/木桶本体没有该升级）
+2. 过滤器、虚空等升级在元件模式下不生效（刻意设计，避免物品被静默销毁）
+3. 无限升级是独占的（精妙本体规则）
+4. 不支持 JEI 拖入标记
+5. AE2 卡在内容预览中不显示为图标，改在悬浮提示文本中列出
 
----
-
-## ⚠️ 已知限制 Known Limitations
-
-1. **储罐升级仅背包可用** —— 精妙本体中箱子/木桶没有该升级，故不能存流体
-2. **过滤器/虚空等升级在元件模式下不生效** —— 有意设计，避免 AE 网络中物品被静默销毁
-3. **无限升级是独占的** —— 精妙本体规则，容器内有其它升级时无法装入
-4. **不支持 JEI 拖入标记** —— 目前只能手持物品点击白名单槽
-5. **AE2 卡在内容预览中不显示为图标** —— 改在悬浮提示文本中列出
-
----
-
-## 🔧 技术说明 Technical
-
-- 依赖在构建时从 Maven 获取，**不包含任何第三方 jar**
-- 5 个 Mixin 用于桥接精妙与 AE2 的接口差异
-- 白名单分区列表、无限槽位判定均有缓存，汇总写入按 tick 节流
-
----
-
-## 📄 许可证 License
+## 许可证
 
 [MIT](https://github.com/lulu-biggest/sophisticated-cells/blob/main/LICENSE)
-
-Sophisticated Storage / Backpacks / Core、Applied Energistics 2、GuideME
-的版权归各自作者所有。
-
----
-
-## 🙏 致谢 Credits
-
-- **P3pp3rF1y** — Sophisticated Storage / Backpacks / Core
-- **Applied Energistics 2 team** — AE2 及其存储元件 API
-- **GuideME** — 游戏内指南书框架
-
----
-
-## 🔗 链接 Links
-
-- [源代码 Source](https://github.com/lulu-biggest/sophisticated-cells)
-- [问题反馈 Issues](https://github.com/lulu-biggest/sophisticated-cells/issues)
-- [更新日志 Changelog](https://github.com/lulu-biggest/sophisticated-cells/blob/main/CHANGELOG.md)
 ```
 
 ---
