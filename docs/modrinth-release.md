@@ -170,7 +170,23 @@ Sophisticated Storage / Backpacks / Core、Applied Energistics 2、GuideME
 | **Release channel** | `Release` |
 | **Loaders** | `NeoForge` |
 | **Game versions** | `1.21.1` |
-| **File** | `sophisticated_cells-1.0.0.jar` |
+| **File** | `sophisticated_cells-1.0.0.jar`（175 KB） |
+
+### 上传文件从哪来
+
+三种方式任选其一，产物完全相同：
+
+1. **GitHub Release 下载**（推荐）
+   https://github.com/lulu-biggest/sophisticated-cells/releases/tag/v1.0.0
+   → 下载 `sophisticated_cells-1.0.0.jar`
+
+2. **本地构建产物**
+   `D:\DeepSeek work 杂务\sophisticated-cells\build\libs\sophisticated_cells-1.0.0.jar`
+
+3. **本地游戏目录**
+   `D:\pcl\.minecraft\versions\1.21.1-NeoForge_21.1.267\mods\sophisticated_cells-1.0.0.jar`
+
+> 三者内容一致，均是带图标的版本。
 
 ### Changelog（直接粘贴）
 
@@ -227,26 +243,39 @@ Sophisticated Storage / Backpacks / Core、Applied Energistics 2、GuideME
 
 ---
 
-## 四、Icon 图标 ⚠️ 待提供
+## 四、Icon 图标 ✅ 已就绪
 
-**这是唯一还缺的东西。** Modrinth 要求项目有图标。
+上传时选择项目根目录下的这个文件：
 
-| 要求 | 说明 |
+```
+docs/icon-512.png        （400×400 PNG，326 KB）
+```
+
+| 要求 | 实际情况 |
 |---|---|
-| 格式 | PNG（推荐，支持透明） |
-| 尺寸 | 正方形，建议 **512×512**（最小 64×64） |
-| 内容 | 建议：ME 驱动器 + 精妙箱子的组合意象 |
+| 格式 | PNG，正方形 |
+| 尺寸 | 400×400（Modrinth 要求 ≥64×64，满足） |
+| 内容 | AE2 风格机械外壳 + 紫色 ME 网络纹路，中央为精妙背包与橡木箱子 |
 
-**我可以帮你生成**一个简易的占位图标（纯色背景 + 几何图形），或者你提供素材/想法我来处理。
+### 图标相关文件
+
+| 文件 | 用途 |
+|---|---|
+| `docs/icon-original.png` | 原始图（400×400，无损保留） |
+| `docs/icon-512.png` | 与原始图相同，Modrinth 上传用 |
+| `src/main/resources/icon.png` | 256×256，打包进 jar，游戏内模组列表显示 |
+
+> 游戏内图标通过 `META-INF/neoforge.mods.toml` 的 `logoFile="icon.png"` 引用，已生效。
 
 ---
 
 ## 五、上传后检查清单
 
 - [ ] 项目 slug 为 `sophisticated-cells`
-- [ ] 图标已设置
+- [ ] 图标已上传（`docs/icon-512.png`）
 - [ ] 版本 `1.0.0` 已上传，loader 选 NeoForge，game version 选 1.21.1
 - [ ] 依赖已配置（5 个 Required）
 - [ ] 描述正文中的链接可点
 - [ ] 分类为 storage / technology / utility
 - [ ] 环境标记为 client required + server required
+- [ ] 从 GitHub Release 下载的 jar 与本地构建一致
