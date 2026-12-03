@@ -161,8 +161,7 @@ Several quirks of Sophisticated and AE2 had to be worked around:
 1. **Tank Upgrade is backpack-only** — chests/barrels have no such upgrade in Sophisticated, so they cannot store fluids
 2. **Filter/Void and similar upgrades are inactive in cell mode** — intentional, to avoid items being silently destroyed on the AE network
 3. **Infinity Upgrade is exclusive** — a Sophisticated rule; it cannot be installed while other upgrades are present
-4. **No JEI drag-and-drop marking** — partition slots must be clicked with an item in hand
-5. **AE2 cards are not drawn as icons in the content preview** — the preview only renders Sophisticated's own upgrades; AE2 cards are listed in the tooltip text
+4. **AE2 cards are not drawn as icons in the content preview** — the preview only renders Sophisticated's own upgrades; AE2 cards are listed in the tooltip text
 
 ---
 

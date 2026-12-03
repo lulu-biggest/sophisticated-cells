@@ -120,8 +120,7 @@ No Storage Bus needed, no extra channel consumed, and capacity follows the conta
 1. **Tank Upgrade is backpack-only** — chests/barrels have no such upgrade in Sophisticated, so they cannot store fluids
 2. **Filter/Void and similar upgrades are inactive in cell mode** — intentional, to avoid items being silently destroyed on the AE network
 3. **Infinity Upgrade is exclusive** — a Sophisticated rule; it cannot be installed while other upgrades are present
-4. **No JEI drag-and-drop marking** — partition slots must be clicked with an item in hand
-5. **AE2 cards are not drawn as icons in the content preview** — they are listed in the tooltip text instead
+4. **AE2 cards are not drawn as icons in the content preview** — they are listed in the tooltip text instead
 
 ---
 
@@ -191,8 +190,7 @@ Sophisticated Storage / Backpacks / Core, Applied Energistics 2 and GuideME rema
 1. 储罐升级仅背包可用（箱子/木桶本体没有该升级）
 2. 过滤器、虚空等升级在元件模式下不生效（刻意设计，避免物品被静默销毁）
 3. 无限升级是独占的（精妙本体规则）
-4. 不支持 JEI 拖入标记
-5. AE2 卡在内容预览中不显示为图标，改在悬浮提示文本中列出
+4. AE2 卡在内容预览中不显示为图标，改在悬浮提示文本中列出
 
 ## 许可证
 
@@ -220,10 +218,10 @@ Sophisticated Storage / Backpacks / Core, Applied Energistics 2 and GuideME rema
    https://github.com/lulu-biggest/sophisticated-cells/releases/tag/v1.0.0
    → 下载 `sophisticated_cells-1.0.0.jar`
 
-2. **本地构建产物**
+1. **本地构建产物**
    `D:\DeepSeek work 杂务\sophisticated-cells\build\libs\sophisticated_cells-1.0.0.jar`
 
-3. **本地游戏目录**
+1. **本地游戏目录**
    `D:\pcl\.minecraft\versions\1.21.1-NeoForge_21.1.267\mods\sophisticated_cells-1.0.0.jar`
 
 > 三者内容一致，均是带图标的版本。
@@ -265,7 +263,7 @@ Sophisticated Storage / Backpacks / Core, Applied Energistics 2 and GuideME rema
 - 储罐升级仅背包可用
 - 过滤器/虚空等升级在元件模式下不生效（刻意设计）
 - 无限升级是独占的
-- 不支持 JEI 拖入标记
+- AE2 卡在内容预览中不显示为图标，改在悬浮提示文本中列出
 ```
 
 ### Dependencies（依赖）
