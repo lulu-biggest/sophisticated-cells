@@ -8,7 +8,6 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
-# 创建 Release 需要写权限
 permissions:
   contents: write
 
@@ -42,12 +41,48 @@ jobs:
           path: build/libs/*.jar
           if-no-files-found: error
 
-      - name: Create Release
+      # 打 tag 时自动发布到 GitHub Release + Modrinth + CurseForge
+      - name: Publish
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: Kir-Antipov/mc-publish@v3
         with:
-          files: build/libs/*.jar
-          generate_release_notes: true
-          name: ${{ github.ref_name }}
-          draft: false
-          prerelease: false
+          # ---- 文件 ----
+          files: build/libs/!(*-sources|*-javadoc).jar
+
+          # ---- 版本信息 ----
+          name: Sophisticated-Cells ${{ github.ref_name }}
+          version: ${{ github.ref_name }}
+          version-type: release
+          changelog-file: CHANGELOG.md
+
+          # ---- 兼容性 ----
+          loaders: neoforge
+          game-versions: 1.21.1
+          environment: client | server
+
+          # ---- 依赖（项目 ID 见 docs/modrinth-release.md）----
+          dependencies: |
+            ae2(required){modrinth:XxWD5pD3}
+            sophisticated-storage(required){modrinth:hMlaZH8f}
+            sophisticated-backpacks(required){modrinth:TyCTlI4b}
+            sophisticated-core(required){modrinth:nmoqTijg}
+            guideme(required){modrinth:Ck4E7v7R}
+
+          # ---- GitHub Release ----
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-tag: ${{ github.ref_name }}
+          github-generate-changelog: true
+          github-draft: false
+          github-prerelease: false
+
+          # ---- Modrinth ----
+          # 项目已创建，ID 为 oqdsPApp
+          modrinth-id: oqdsPApp
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+
+          # ---- CurseForge（填上项目 ID 后取消注释）----
+          # curseforge-id: 000000
+          # curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+
+          retry-attempts: 2
+          retry-delay: 10000

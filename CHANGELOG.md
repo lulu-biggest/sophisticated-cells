@@ -56,7 +56,7 @@
 ### 技术说明
 
 - 依赖通过 Maven Central 与 Modrinth Maven 获取，仓库不包含任何第三方 jar
-- 兼容 Minecraft 1.21.1 / NeoForge 21.1.267+
+- 兼容 Minecraft 1.21.1 / NeoForge 21.1.229+
 
 ---
 

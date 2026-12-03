@@ -3,7 +3,7 @@
 [简体中文](README.md) | **English**
 
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-green)](https://www.minecraft.net/)
-[![NeoForge](https://img.shields.io/badge/NeoForge-21.1.267+-orange)](https://neoforged.net/)
+[![NeoForge](https://img.shields.io/badge/NeoForge-21.1.229+-orange)](https://neoforged.net/)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
 Lets **Sophisticated Storage** chests, barrels and **Sophisticated Backpacks** backpacks
@@ -38,7 +38,7 @@ follows the container itself.
 | Mod | Version |
 |---|---|
 | Minecraft | 1.21.1 |
-| NeoForge | 21.1.267+ |
+| NeoForge | 21.1.229+ |
 | [Applied Energistics 2](https://modrinth.com/mod/ae2) | 19.2.20+ |
 | [Sophisticated Storage](https://modrinth.com/mod/sophisticated-storage) | 1.6.24+ |
 | [Sophisticated Backpacks](https://modrinth.com/mod/sophisticated-backpacks) | 3.26.23+ |
@@ -51,7 +51,7 @@ follows the container itself.
 
 ## Installation
 
-1. Install NeoForge 21.1.267 or newer
+1. Install NeoForge 21.1.229 or newer
 2. Drop the mods above plus `sophisticated_cells-x.x.x.jar` into your `mods/` folder
 3. Launch the game
 

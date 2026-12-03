@@ -89,7 +89,7 @@ No Storage Bus needed, no extra channel consumed, and capacity follows the conta
 | Mod | Version |
 |---|---|
 | Minecraft | 1.21.1 |
-| NeoForge | 21.1.267+ |
+| NeoForge | 21.1.229+ |
 | [Applied Energistics 2](https://modrinth.com/mod/ae2) | 19.2.20+ |
 | [Sophisticated Storage](https://modrinth.com/mod/sophisticated-storage) | 1.6.24+ |
 | [Sophisticated Backpacks](https://modrinth.com/mod/sophisticated-backpacks) | 3.26.23+ |

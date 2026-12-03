@@ -3,7 +3,7 @@
 **简体中文** | [English](README_en.md)
 
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-green)](https://www.minecraft.net/)
-[![NeoForge](https://img.shields.io/badge/NeoForge-21.1.267+-orange)](https://neoforged.net/)
+[![NeoForge](https://img.shields.io/badge/NeoForge-21.1.229+-orange)](https://neoforged.net/)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
 让 **精妙存储**（Sophisticated Storage）与 **精妙背包**（Sophisticated Backpacks）的箱子、木桶和背包，
@@ -36,7 +36,7 @@
 | 项目 | 版本 |
 |---|---|
 | Minecraft | 1.21.1 |
-| NeoForge | 21.1.267+ |
+| NeoForge | 21.1.229+ |
 | [应用能源2 (AE2)](https://modrinth.com/mod/ae2) | 19.2.20+ |
 | [精妙存储 (Sophisticated Storage)](https://modrinth.com/mod/sophisticated-storage) | 1.6.24+ |
 | [精妙背包 (Sophisticated Backpacks)](https://modrinth.com/mod/sophisticated-backpacks) | 3.26.23+ |
@@ -48,7 +48,7 @@
 
 ## 安装
 
-1. 安装 NeoForge 21.1.267 或更高版本
+1. 安装 NeoForge 21.1.229 或更高版本
 2. 把上述前置模组与 `sophisticated_cells-x.x.x.jar` 一起放入 `mods/` 目录
 3. 启动游戏
 
