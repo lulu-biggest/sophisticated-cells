@@ -60,13 +60,13 @@ jobs:
           game-versions: 1.21.1
           environment: client | server
 
-          # ---- 依赖（项目 ID 见 docs/modrinth-release.md）----
+          # ---- 依赖 ----
+          # 只列 3 个直接依赖；Sophisticated Core 与 GuideME 是传递依赖，会自动带入。
+          # 这里只写 Modrinth ID；CurseForge 的关系由项目的 Default Relations 自动应用。
           dependencies: |
             ae2(required){modrinth:XxWD5pD3}
             sophisticated-storage(required){modrinth:hMlaZH8f}
             sophisticated-backpacks(required){modrinth:TyCTlI4b}
-            sophisticated-core(required){modrinth:nmoqTijg}
-            guideme(required){modrinth:Ck4E7v7R}
 
           # ---- GitHub Release ----
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -76,13 +76,12 @@ jobs:
           github-prerelease: false
 
           # ---- Modrinth ----
-          # 项目已创建，ID 为 oqdsPApp
           modrinth-id: oqdsPApp
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
 
-          # ---- CurseForge（填上项目 ID 后取消注释）----
-          # curseforge-id: 000000
-          # curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          # ---- CurseForge ----
+          curseforge-id: 1848957
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
 
           retry-attempts: 2
           retry-delay: 10000

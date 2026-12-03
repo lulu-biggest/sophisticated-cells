@@ -278,19 +278,36 @@ CurseForge 的依赖需要填**数字项目 ID**。获取方式：
 
 ## 五、启用自动发布
 
-拿到 CurseForge 的**数字项目 ID** 后，修改 `.github/workflows/build.yml`：
+项目已创建，**CurseForge 项目 ID：`1848957`**
+
+`.github/workflows/build.yml` 中的 CurseForge 部分已配置完成：
 
 ```yaml
-          # ---- CurseForge ----
-          curseforge-id: <你的数字ID>
+          curseforge-id: 1848957
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
 ```
 
-取消这两行的注释并填入 ID。之后每次推送 `v*` 标签，会同时发布到：
+之后每次推送 `v*` 标签，会同时发布到：
 
-- GitHub Release
-- Modrinth（`oqdsPApp`）
-- CurseForge
+| 平台 | 项目 ID |
+|---|---|
+| GitHub Release | 仓库本身 |
+| Modrinth | `oqdsPApp` |
+| CurseForge | `1848957` |
+
+### 依赖只写 3 个
+
+workflow 的 `dependencies` 只列 3 个直接依赖（AE2、精妙存储、精妙背包），并且只指定 Modrinth ID：
+
+```yaml
+          dependencies: |
+            ae2(required){modrinth:XxWD5pD3}
+            sophisticated-storage(required){modrinth:hMlaZH8f}
+            sophisticated-backpacks(required){modrinth:TyCTlI4b}
+```
+
+**CurseForge 的关系不在这里指定**，因为项目后台的 **Default Relations** 已经配好 3 个 Required，
+上传新文件时会自动应用，重复指定反而可能造成冲突。
 
 ---
 
