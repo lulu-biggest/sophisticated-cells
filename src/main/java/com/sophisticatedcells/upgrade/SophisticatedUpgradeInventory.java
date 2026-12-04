@@ -19,13 +19,18 @@ import net.p3pp3rf1y.sophisticatedcore.upgrades.tank.TankUpgradeItem;
 /**
  * 复合升级仓库：把精妙的 {@link UpgradeHandler} 与 AE2 的升级卡统一暴露给元件工作台。
  *
- * <p>槽位布局：</p>
+ * <p>槽位布局（AE2 卡槽在前，见下方说明）：</p>
  * <pre>
- *   [0, N)      精妙升级（堆叠 / 储罐 / 无限）
- *   N           模糊卡      FUZZY_CARD
- *   N + 1       反向卡      INVERTER_CARD
- *   N + 2       溢出销毁卡  VOID_CARD
+ *   0           模糊卡      FUZZY_CARD
+ *   1           反向卡      INVERTER_CARD
+ *   2           溢出销毁卡  VOID_CARD
+ *   [3, 3 + N)  精妙升级（堆叠 / 储罐 / 无限）
  * </pre>
+ *
+ * <p><b>为什么卡槽放前面</b>：AE2 的元件工作台
+ * （{@code CellWorkbenchMenu.setupUpgrades}）硬编码只创建 8 个升级槽位。
+ * 若把精妙槽位排在前面，下界合金背包的 7 个精妙槽会让卡槽落在 7/8/9，
+ * 只有 7 号可见，导致只能装 1 张 AE2 卡。卡槽前置后 3 张卡始终可见。</p>
  *
  * <p>精妙升级存在容器自身 NBT 的精妙升级仓里；三张 AE2 卡存在 AE2 标准的
  * {@code UPGRADES} 数据组件里，两者互不干扰。</p>
@@ -34,6 +39,9 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
 
     /** AE2 卡槽数量：模糊卡、反向卡、溢出销毁卡。 */
     public static final int CARD_SLOTS = 3;
+
+    /** AE2 元件工作台实际显示的升级槽位上限（AE2 内部硬编码值）。 */
+    public static final int AE2_WORKBENCH_SLOTS = 8;
 
     private final ItemStack containerStack;
     private final ItemLike upgradableItem;
@@ -56,17 +64,32 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
     }
 
     // ---------- 槽位路由 ----------
+    //
+    // 布局：[0, CARD_SLOTS)        = AE2 升级卡槽
+    //       [CARD_SLOTS, CARD_SLOTS + N) = 精妙升级槽
+    //
+    // 为什么卡槽放前面：AE2 的元件工作台（CellWorkbenchMenu.setupUpgrades）
+    // 硬编码只创建 8 个升级槽位（for i in 0..8）。原先把精妙槽位排在前面时，
+    // 下界合金背包有 7 个精妙槽，卡槽落在 7/8/9，只有第 7 号可见，
+    // 结果只能装 1 张 AE2 卡。把卡槽前置后，3 个卡槽始终落在前 8 个内。
 
     private int sophSlots() {
         return upgradeHandler.getSlots();
     }
 
+    /** 该槽位是否是 AE2 卡槽（前 CARD_SLOTS 个）。 */
     private boolean isCardSlot(int slot) {
-        return slot >= 0 && slot >= sophSlots();
+        return slot >= 0 && slot < CARD_SLOTS;
     }
 
+    /** AE2 卡槽内的下标（等于 slot 本身）。 */
     private int cardIndex(int slot) {
-        return slot - sophSlots();
+        return slot;
+    }
+
+    /** 精妙升级槽在升级仓库中的下标。 */
+    private int sophIndex(int slot) {
+        return slot - CARD_SLOTS;
     }
 
     private IUpgradeInventory cards() {
@@ -116,7 +139,8 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
             int index = cardIndex(slot);
             return index < CARD_SLOTS ? cards().getStackInSlot(index) : ItemStack.EMPTY;
         }
-        return upgradeHandler.getStackInSlot(slot);
+        int s = sophIndex(slot);
+        return s >= 0 && s < sophSlots() ? upgradeHandler.getStackInSlot(s) : ItemStack.EMPTY;
     }
 
     @Override
@@ -128,7 +152,10 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
             }
             return;
         }
-        upgradeHandler.setStackInSlot(slot, stack);
+        int s = sophIndex(slot);
+        if (s >= 0 && s < sophSlots()) {
+            upgradeHandler.setStackInSlot(s, stack);
+        }
     }
 
     @Override
@@ -140,7 +167,8 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
             }
             return cards().insertItem(index, stack, simulate);
         }
-        return upgradeHandler.insertItem(slot, stack, simulate);
+        int s = sophIndex(slot);
+        return s >= 0 && s < sophSlots() ? upgradeHandler.insertItem(s, stack, simulate) : stack;
     }
 
     @Override
@@ -149,7 +177,10 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
             int index = cardIndex(slot);
             return index < CARD_SLOTS ? cards().extractItem(index, amount, simulate) : ItemStack.EMPTY;
         }
-        return upgradeHandler.extractItem(slot, amount, simulate);
+        int s = sophIndex(slot);
+        return s >= 0 && s < sophSlots()
+                ? upgradeHandler.extractItem(s, amount, simulate)
+                : ItemStack.EMPTY;
     }
 
     @Override
@@ -157,7 +188,8 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
         if (isCardSlot(slot)) {
             return 1;
         }
-        return upgradeHandler.getSlotLimit(slot);
+        int s = sophIndex(slot);
+        return s >= 0 && s < sophSlots() ? upgradeHandler.getSlotLimit(s) : 1;
     }
 
     @Override
@@ -265,7 +297,9 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
 
     @Override
     public int getMaxInstalled(ItemLike upgrade) {
-        return size();
+        // AE2 的元件工作台只用 8 个升级槽位（见 setupUpgrades），
+        // 超出部分不会显示也装不进去，这里按可见槽位数返回，避免提示「可装 N 个」却装不上。
+        return Math.min(size(), AE2_WORKBENCH_SLOTS);
     }
 
     @Override
