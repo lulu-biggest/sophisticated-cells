@@ -1,3 +1,13 @@
 {
-  "mod.sophisticated_cells.name": "Sophisticated-Cells"
+  "mod.sophisticated_cells.name": "Sophisticated-Cells",
+  "sophisticated_cells.tooltip.slots": "槽位: %s/%s",
+  "sophisticated_cells.tooltip.capacity": "容量: %s/%s",
+  "sophisticated_cells.tooltip.remaining": "剩余可存: %s",
+  "sophisticated_cells.tooltip.fluid_slots": "流体槽位: %s/%s",
+  "sophisticated_cells.tooltip.fluid_amount": "流体容量: %s/%s mB",
+  "sophisticated_cells.tooltip.ae2_cards_prefix": "AE2 ",
+  "sophisticated_cells.guide.name": "Sophisticated-Cells 指南",
+  "sophisticated_cells.guide.tooltip": "精妙容器作为 AE2 存储元件的说明",
+  "sophisticated_cells.guide.open_failed": "[Sophisticated-Cells] 无法打开指南，可改用命令：/guidemec guide sophisticated_cells:guide open",
+  "sophisticated_cells.guide.not_loaded": "[Sophisticated-Cells] 指南尚未加载完成，请稍后重试。"
 }

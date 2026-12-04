@@ -165,16 +165,16 @@ public final class CellTooltipHandler {
             usedFluidTanks = nbtUsedFluidTanks;
         }
 
-        tooltip.add(Component.literal("槽位: " + usedSlots + "/" + totalSlots)
+        tooltip.add(Component.translatable("sophisticated_cells.tooltip.slots", usedSlots, totalSlots)
                 .withStyle(ChatFormatting.GRAY));
         // 容量：已存物品数量 / 最大可存数量
         long maxCapacity = (long) totalSlots * maxPerSlot;
-        tooltip.add(Component.literal("容量: " + totalCount + "/" + maxCapacity)
+        tooltip.add(Component.translatable("sophisticated_cells.tooltip.capacity", totalCount, maxCapacity)
                 .withStyle(ChatFormatting.GRAY));
         // 剩余可存数量 = 剩余槽位数 × 单槽位最大可存数量
         int remainingSlots = Math.max(0, totalSlots - usedSlots);
         long remainingCapacity = remainingSlots * maxPerSlot;
-        tooltip.add(Component.literal("剩余可存: " + remainingCapacity)
+        tooltip.add(Component.translatable("sophisticated_cells.tooltip.remaining", remainingCapacity)
                 .withStyle(ChatFormatting.DARK_GRAY));
 
         var fluidHandler = wrapper.getFluidHandler();
@@ -184,9 +184,9 @@ public final class CellTooltipHandler {
             for (int t = 0; t < totalTanks; t++) {
                 fluidCapacity += fluidHandler.get().getTankCapacity(t);
             }
-            tooltip.add(Component.literal("流体槽位: " + usedFluidTanks + "/" + totalTanks)
+            tooltip.add(Component.translatable("sophisticated_cells.tooltip.fluid_slots", usedFluidTanks, totalTanks)
                     .withStyle(ChatFormatting.AQUA));
-            tooltip.add(Component.literal("流体容量: " + fluidAmount + "/" + fluidCapacity + " mB")
+            tooltip.add(Component.translatable("sophisticated_cells.tooltip.fluid_amount", fluidAmount, fluidCapacity)
                     .withStyle(ChatFormatting.AQUA));
         }
 
@@ -214,7 +214,8 @@ public final class CellTooltipHandler {
         if (names.isEmpty()) {
             return;
         }
-        MutableComponent line = Component.literal("AE2 ").withStyle(ChatFormatting.GRAY);
+        MutableComponent line = Component.translatable("sophisticated_cells.tooltip.ae2_cards_prefix")
+                .withStyle(ChatFormatting.GRAY);
         for (int i = 0; i < names.size(); i++) {
             if (i > 0) {
                 line.append(Component.literal(", ").withStyle(ChatFormatting.GRAY));

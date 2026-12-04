@@ -1,11 +1,11 @@
 {
   "item_settings": {
     "display_name": {
-      "text": "Sophisticated-Cells 指南"
+      "translate": "sophisticated_cells.guide.name"
     },
     "tooltip_lines": [
       {
-        "text": "精妙容器作为 AE2 存储元件的说明",
+        "translate": "sophisticated_cells.guide.tooltip",
         "color": "gray"
       }
     ]
