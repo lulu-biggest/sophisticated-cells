@@ -9,33 +9,61 @@
 
 ## [1.0.1] - 2026-12-04
 
-### 修复
+### 修复 / Fixed
 
-- **Omega 堆叠升级导致物品丢失**：装 Omega 后经 IO 端口存入时，每种物品只存入 1 个，其余被吞掉。
-  原因是判断「无限升级」时用了「槽位上限 ≥ Integer.MAX_VALUE」，而 Omega 的倍率本身就是
-  `2147483647`，被误判成无限升级。现改为检查升级仓库里是否真的装了无限升级物品。
-  该修复同时覆盖箱子、木桶与背包，并顺带修正了装 Omega 时指示灯恒为绿色的问题。
-- **指南书「已分区」文案与实际不符**：AE2 中文本地化实际为「白名单匹配 / 黑名单模式 /
-  模糊匹配 / 精确匹配」，指南里误写成「包含 / 排除 / 精确 / 模糊」。
+- **Omega 堆叠升级导致物品丢失**
+  装 Omega 后经 IO 端口存入时，每种物品只存入 1 个，其余被吞掉。原因是判断「无限升级」时
+  用了「槽位上限 ≥ Integer.MAX_VALUE」，而 Omega 的倍率本身就是 `2147483647`，被误判成
+  无限升级。现改为检查升级仓库里是否真的装了无限升级物品。该修复同时覆盖箱子、木桶与背包，
+  并顺带修正了装 Omega 时指示灯恒为绿色的问题。
 
-### 变更
+  **Omega stack upgrade caused item loss**
+  With Omega installed, inserting via an IO Port stored only 1 of each item type and silently
+  dropped the rest. The "infinite upgrade" check relied on "slot limit >= Integer.MAX_VALUE",
+  but Omega's multiplier is `2147483647` itself, so it was mistaken for an infinity upgrade.
+  The check now inspects the upgrade inventory for an actual infinity upgrade item. The fix
+  covers chests, barrels and backpacks, and also corrects the LED staying green with Omega.
 
-- **放宽依赖版本要求**，兼容更多整合包：
-  - Applied Energistics 2 `19.2.18+`（原 19.2.20+）
-  - Sophisticated Storage `1.6.16+`（原 1.6.24+）
-  - Sophisticated Backpacks `3.26.20+`（原 3.26.23+）
-- 精妙存储 1.6.16 缺少 `StackStorageWrapper.fromStackForPreview`，
-  改用反射探测并回退到 `fromStack`，避免旧版本上抛 `NoSuchMethodError`。
+- **指南书「已分区」文案与实际不符 / Guide "partitioned" text did not match the game**
+  AE2 中文本地化实际为「白名单匹配 / 黑名单模式 / 模糊匹配 / 精确匹配」，指南里误写成
+  「包含 / 排除 / 精确 / 模糊」。
 
-### 已知限制
+  AE2's actual strings are "whitelist match / blacklist mode / fuzzy match / precise match",
+  while the guide incorrectly used "included / excluded / precise / fuzzy".
+
+### 变更 / Changed
+
+- **放宽依赖版本要求，兼容更多整合包 / Relaxed dependency versions for modpack compatibility**
+  - Applied Energistics 2 `19.2.18+`（原 19.2.20+ / was 19.2.20+）
+  - Sophisticated Storage `1.6.16+`（原 1.6.24+ / was 1.6.24+）
+  - Sophisticated Backpacks `3.26.20+`（原 3.26.23+ / was 3.26.23+）
+
+- 精妙存储 1.6.16 缺少 `StackStorageWrapper.fromStackForPreview`，改用反射探测并回退到
+  `fromStack`，避免旧版本上抛 `NoSuchMethodError`。
+
+  Sophisticated Storage 1.6.16 lacks `StackStorageWrapper.fromStackForPreview`; the mod now
+  probes it reflectively and falls back to `fromStack`, avoiding `NoSuchMethodError` on older builds.
+
+### 已知限制 / Known Limitations
 
 - 储罐升级仅背包可用（精妙本体中箱子/木桶没有该升级）
+  Tank Upgrade is backpack-only (chests/barrels have no such upgrade in Sophisticated)
 - 过滤器、虚空、压缩等升级在元件模式下不生效（刻意设计，避免 AE 网络中物品被静默销毁）
+  Filter/Void/Compacting and similar upgrades are inactive in cell mode (intentional)
 - 无限升级是独占的（精妙本体规则）
+  Infinity Upgrade is exclusive (a Sophisticated rule)
 - AE2 卡在内容预览中不显示为图标，改在悬浮提示文本中列出
-- **白名单（分区）在方块往返后丢失**：在元件工作台标记白名单后，把容器放到世界里再破坏拾取，
-  白名单会丢失。原因是白名单存放在 AE2 的物品组件中，而精妙的方块放置/破坏流程不搬运该组件。
-  模糊模式与 AE2 升级卡存在同样问题。计划在后续版本修复。
+  AE2 cards are not drawn as icons in the content preview; they are listed in the tooltip text
+- **白名单（分区）在方块往返后丢失**
+  在元件工作台标记白名单后，把容器放到世界里再破坏拾取，白名单会丢失。原因是白名单存放在
+  AE2 的物品组件中，而精妙的方块放置/破坏流程不搬运该组件。模糊模式与 AE2 升级卡存在同样
+  问题。计划在后续版本修复。
+
+  **The partition list is lost when the container goes through a block**
+  After marking a partition in the Cell Workbench, placing the container in the world and breaking
+  it again clears the list. The partition lives in an AE2 item component, which Sophisticated's
+  block place/break flow does not carry over. Fuzzy mode and AE2 cards are affected the same way.
+  Planned for a future release.
 
 ---
 

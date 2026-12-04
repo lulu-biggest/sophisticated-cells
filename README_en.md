@@ -179,7 +179,11 @@ of their respective authors.
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.md](CHANGELOG.md) (bilingual).
+
+## Release process
+
+See [docs/release-process.md](docs/release-process.md).
 
 ---
 

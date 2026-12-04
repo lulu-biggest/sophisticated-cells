@@ -172,7 +172,11 @@ src/main/resources/assets/sophisticated_cells/
 
 ## 更新日志
 
-见 [CHANGELOG.md](CHANGELOG.md)。
+见 [CHANGELOG.md](CHANGELOG.md)（中英双语）。
+
+## 发布流程
+
+见 [docs/release-process.md](docs/release-process.md)。
 
 ---
 

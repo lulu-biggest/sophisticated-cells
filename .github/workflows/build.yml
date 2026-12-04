@@ -41,8 +41,14 @@ jobs:
           path: build/libs/*.jar
           if-no-files-found: error
 
-      # 打 tag 时自动发布到 GitHub Release + Modrinth + CurseForge
-      - name: Publish
+      # 从 tag 里取版本号（v1.0.1 -> 1.0.1）
+      - name: Resolve version
+        id: version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      # 打 tag 时自动发布到 GitHub Release + Modrinth（双语更新日志）
+      - name: Publish to GitHub & Modrinth
         if: startsWith(github.ref, 'refs/tags/v')
         uses: Kir-Antipov/mc-publish@v3
         with:
@@ -53,7 +59,8 @@ jobs:
           name: Sophisticated-Cells ${{ github.ref_name }}
           version: ${{ github.ref_name }}
           version-type: release
-          changelog-file: CHANGELOG.md
+          # 双语更新日志
+          changelog-file: changelogs/${{ steps.version.outputs.value }}.md
 
           # ---- 兼容性 ----
           loaders: neoforge
@@ -62,7 +69,6 @@ jobs:
 
           # ---- 依赖 ----
           # 只列 3 个直接依赖；Sophisticated Core 与 GuideME 是传递依赖，会自动带入。
-          # 这里只写 Modrinth ID；CurseForge 的关系由项目的 Default Relations 自动应用。
           dependencies: |
             ae2(required){modrinth:XxWD5pD3}
             sophisticated-storage(required){modrinth:hMlaZH8f}
@@ -71,7 +77,6 @@ jobs:
           # ---- GitHub Release ----
           github-token: ${{ secrets.GITHUB_TOKEN }}
           github-tag: ${{ github.ref_name }}
-          github-generate-changelog: true
           github-draft: false
           github-prerelease: false
 
@@ -79,13 +84,32 @@ jobs:
           modrinth-id: oqdsPApp
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
 
-          # ---- CurseForge ----
+          retry-attempts: 2
+          retry-delay: 10000
+          fail-mode: warn
+
+      # CurseForge 单独一步：只用英文更新日志，且只发 CurseForge
+      - name: Publish to CurseForge
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: Kir-Antipov/mc-publish@v3
+        with:
+          files: build/libs/!(*-sources|*-javadoc).jar
+
+          name: Sophisticated-Cells ${{ github.ref_name }}
+          version: ${{ github.ref_name }}
+          version-type: release
+          # 英文更新日志（CurseForge 要求英文）
+          changelog-file: changelogs/${{ steps.version.outputs.value }}-en.md
+
+          loaders: neoforge
+          game-versions: 1.21.1
+          environment: client | server
+
+          # CurseForge 的关系由项目后台的 Default Relations 自动应用，这里不重复声明
+
           curseforge-id: 1848957
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
 
           retry-attempts: 2
           retry-delay: 10000
-
-          # 某个平台失败（例如项目仍在审核中）时不让整个发布中断，
-          # 其他平台照常发布。详细错误见该步骤的日志。
           fail-mode: warn
