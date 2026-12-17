@@ -1,5 +1,9 @@
 {
   "mod.sophisticated_cells.name": "Sophisticated-Cells",
+  "sophisticated_cells.chest.merge_conflict": "Both chests have AE2 settings. They will stay separate.",
+  "sophisticated_cells.chest.pack_conflict": "Both halves have AE2 settings. Split the chest and clear one side before packing.",
+  "sophisticated_cells.chest.break_conflict": "Both halves have AE2 settings. Breaking the entire chest would lose one set of settings.",
+  "sophisticated_cells.chest.empty_first": "Both halves have AE2 settings. Remove all items and Sophisticated upgrades before breaking the halves separately.",
   "sophisticated_cells.tooltip.slots": "Slots: %s/%s",
   "sophisticated_cells.tooltip.capacity": "Capacity: %s/%s",
   "sophisticated_cells.tooltip.remaining": "Remaining: %s",

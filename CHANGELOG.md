@@ -7,6 +7,42 @@
 
 ---
 
+## [1.0.3] - 2026-12-17
+
+### 修复 / Fixed
+
+- 修复堆叠容器在元件工作台中复制升级卡的问题。只有单件容器可以编辑配置、装卸升级或作为元件读写。
+
+  Fixed an upgrade duplication bug in the Cell Workbench. Only a single container can be configured, upgraded, or used as a storage cell.
+
+- 精妙箱子、木桶和限类木桶放置后再挖回，会保留 AE2 分区、模糊模式和升级卡。
+
+  Sophisticated chests, barrels, and limited barrels now retain their AE2 partition, fuzzy mode, and upgrade cards when placed and broken.
+
+- 修复查看提示、模拟存入或放入工作台后普通空箱桶无法堆叠的问题。新版本中作为元件使用的普通箱桶清空后，可再次与同配置的空箱桶堆叠。不会清除背包、打包箱、双箱、链接存储或带升级及特殊设置的库存身份。
+
+  Viewing a tooltip, simulating an insertion, or using the workbench no longer prevents empty chests and barrels from stacking. Plain containers initialized as cells in this release can stack with matching empty ones again after being emptied. Backpacks, packed or double chests, linked storage, and containers with upgrades or special settings retain their storage identity.
+
+- 修复 IO 端口连续转移后，背包和箱桶提示仍显示旧数量的问题。已用槽位、物品数量和流体量以服务端最终库存为准，清空后不再显示上一次 Shift 预览的物品。
+
+  Fixed stale backpack, chest, and barrel tooltips after IO Port transfers. Used slots, item counts, and fluid amounts now reflect the final server inventory. Shift previews no longer show old items after the container is emptied.
+
+### 变更 / Changed
+
+- 元件工作台、ME 箱子和 IO 端口支持从整叠容器中用左键、右键、数字键或 Shift 点击放入一件。每次 Shift 点击只填入第一个空的元件输入槽，满槽时不移动；不改变普通物品的堆叠上限。
+
+  Left-click, right-click, a hotbar key, or Shift-click to insert one container from a stack into the Cell Workbench, ME Chest, or IO Port. Each Shift-click fills only the first free cell input. If all inputs are occupied, nothing moves. Normal stack limits are unchanged.
+
+- 双箱允许仅一侧带 AE2 配置。拆开时配置跟随原箱，整箱打包时只保留一份。两侧都已有配置时不会合并。
+
+  Two chests can merge if at most one has AE2 settings. When split, the settings stay with the original chest. Packing the pair preserves a single copy. Two configured chests stay separate.
+
+- “剩余可存”现在按总容量减去已存数量计算，包含未满槽位的剩余空间。
+
+  Remaining capacity now includes space in partially filled slots: total capacity minus items stored.
+
+---
+
 ## [1.0.2] - 2026-12-04
 
 ### 修复 / Fixed
@@ -168,4 +204,5 @@
 
 ---
 
+[1.0.3]: https://github.com/lulu-biggest/sophisticated-cells/releases/tag/v1.0.3
 [1.0.0]: https://github.com/lulu-biggest/sophisticated-cells/releases/tag/v1.0.0

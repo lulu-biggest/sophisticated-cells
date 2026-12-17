@@ -10,9 +10,9 @@ Hovering over a container item shows these lines (listed in display order):
 
 | Example line | Meaning |
 |---|---|
-| Slots: 2/27 | Used slots / total slots |
+| Slots: 3/27 | Used slots / total slots |
 | Capacity: 130/1728 | Items stored / maximum items |
-| Remaining: 1600 | Free slots x per-slot limit |
+| Remaining: 1598 | Total capacity minus items stored, including space in partially filled slots |
 | Fluid Slots: 1/1 | Used tanks / total tanks (only shown when a backpack has a Tank Upgrade) |
 | Fluid: 5000/16000 mB | Stored fluid / total fluid capacity (in mB) |
 | Partitioned - Included Precise | Partition list and match mode (only when configured) |
@@ -26,7 +26,7 @@ Hovering over a container item shows these lines (listed in display order):
 |---|---|
 | **Slots** | Used slots / total slots |
 | **Capacity** | Items stored / maximum items |
-| **Remaining** | Free slots x per-slot limit |
+| **Remaining** | Total capacity minus items stored, including space in partially filled slots |
 | **Fluid Slots** | Used tanks / total tanks (only shown when a backpack has a Tank Upgrade) |
 | **Fluid** | Stored fluid / total fluid capacity (in mB) |
 | **Partitioned** | Only shown when a partition list is configured |

@@ -4,13 +4,26 @@
   "package": "com.sophisticatedcells.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "ChestBlockMixin",
+    "ChestBlockEntityMixin",
+    "MEChestCellAccessor",
+    "IOPortInputMixin",
+    "IOPortBlockEntityMixin",
+    "CellSlotInventoryMixin",
+    "CellMenuMixin",
     "CellWorkbenchBlockEntityMixin",
     "RestrictedInputSlotMixin",
     "StackStorageWrapperMixin",
-    "UpgradesMixin",
+    "UpgradesMixin"
+  ],
+  "client": [
+    "BackpackPreviewAccessor",
+    "StoragePreviewAccessor",
+    "CellPreviewMixin",
+    "ContainerScreenAccessor",
+    "CellScreenMixin",
     "WoodStorageBlockItemMixin"
   ],
-  "client": [],
   "server": [],
   "injectors": {
     "defaultRequire": 1

@@ -78,6 +78,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 tasks.named('processResources', ProcessResources).configure {
+    inputs.property 'mod_version', mod_version
     filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
         expand 'mod_id': mod_id,
                'mod_version': mod_version,

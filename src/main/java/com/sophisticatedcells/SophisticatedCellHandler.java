@@ -5,10 +5,8 @@ import appeng.api.storage.cells.ICellHandler;
 import appeng.api.storage.cells.ISaveProvider;
 import appeng.api.storage.cells.StorageCell;
 import com.sophisticatedcells.cell.SophisticatedStorageCell;
+import com.sophisticatedcells.util.CellWrapperHelper;
 import net.minecraft.world.item.ItemStack;
-import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
-import net.p3pp3rf1y.sophisticatedstorage.item.BarrelBlockItem;
-import net.p3pp3rf1y.sophisticatedstorage.item.ChestBlockItem;
 
 /**
  * 把精妙存储的箱子/木桶/背包物品注册到 AE2 的元件注册表 {@link StorageCells}，
@@ -22,12 +20,7 @@ public class SophisticatedCellHandler implements ICellHandler {
 
     @Override
     public boolean isCell(ItemStack stack) {
-        if (stack == null || stack.isEmpty()) {
-            return false;
-        }
-        return stack.getItem() instanceof ChestBlockItem
-                || stack.getItem() instanceof BarrelBlockItem
-                || stack.getItem() instanceof BackpackItem;
+        return stack != null && stack.getCount() == 1 && CellWrapperHelper.isContainer(stack);
     }
 
     @Override

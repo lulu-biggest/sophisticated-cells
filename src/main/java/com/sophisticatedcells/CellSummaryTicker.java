@@ -1,60 +1,86 @@
 package com.sophisticatedcells;
 
 import com.sophisticatedcells.util.CellSummaryHelper;
+import com.sophisticatedcells.util.CellWrapperHelper;
+import com.sophisticatedcells.util.EmptyStorageReset;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.p3pp3rf1y.sophisticatedstorage.item.BarrelBlockItem;
-import net.p3pp3rf1y.sophisticatedstorage.item.ChestBlockItem;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
+import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
 
-/**
- * 服务端定期刷新玩家背包里箱子/木桶的悬浮汇总。
- *
- * <p>容器从驱动器取出后，物品上的汇总会停留在旧值；玩家在背包里通过容器 GUI
- * 增删物品时也没人更新它。这里每 {@value #INTERVAL_TICKS} tick 扫描一次玩家背包，
- * 内容有变化才写回，保证悬浮提示正确。</p>
- *
- * <p>背包不在此列：其内容就在物品 NBT 中，客户端可直接读取。</p>
- */
+import java.util.IdentityHashMap;
+import java.util.Map;
+
 @EventBusSubscriber(modid = SophisticatedCells.MODID)
 public final class CellSummaryTicker {
-
-    /** 刷新间隔（tick）。0.5 秒一次，兼顾实时性与开销。 */
     private static final int INTERVAL_TICKS = 10;
+
+    // 只在服务端主线程使用。按原物品对象合并，同种物品的两个独立库存绝不能串写。
+    private static final Map<ItemStack, IStorageWrapper> PENDING = new IdentityHashMap<>();
 
     private CellSummaryTicker() {
     }
 
-    @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
-        // 用全局游戏时间取模，而不是共享自增计数器：
-        // 后者在多人时会被多人同 tick 累加，导致刷新节奏错乱。
-        if (player.level().getGameTime() % INTERVAL_TICKS != 0) {
-            return;
-        }
-
-        var inventory = player.getInventory();
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack stack = inventory.getItem(i);
-            if (!stack.isEmpty() && needsServerSummary(stack)) {
-                CellSummaryHelper.refresh(stack);
-            }
-        }
+    public static boolean onServerThread() {
+        var server = ServerLifecycleHooks.getCurrentServer();
+        return server != null && server.isSameThread();
     }
 
-    /**
-     * 只有箱子/木桶需要服务端刷新汇总。
-     *
-     * <p>背包的内容就存在物品 NBT 里，客户端可直读，无需服务端参与；
-     * 箱子/木桶的内容在服务端 {@code ItemContentsStorage}，客户端读不到，必须由服务端写汇总。</p>
-     */
-    private static boolean needsServerSummary(ItemStack stack) {
-        return stack.getItem() instanceof ChestBlockItem
-                || stack.getItem() instanceof BarrelBlockItem;
+    public static void changed(ItemStack stack, IStorageWrapper wrapper) {
+        if (onServerThread() && stack.getCount() == 1) PENDING.put(stack, wrapper);
+    }
+
+    /** 在 AE2 复制物品或保存前，优先用尚未释放的真实包装器结算最后一笔。 */
+    public static void flush(ItemStack stack) {
+        if (!onServerThread()) return;
+        var wrapper = PENDING.remove(stack);
+        if (wrapper != null) CellSummaryHelper.refresh(stack, wrapper);
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (PENDING.isEmpty()) return;
+        var batch = new IdentityHashMap<>(PENDING);
+        PENDING.clear();
+        batch.forEach(CellSummaryHelper::refresh);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        PENDING.clear();
+    }
+
+    /** 只在离开活动元件槽后恢复空箱，避免破坏驱动器正在使用的包装器。 */
+    public static void detached(ItemStack stack) {
+        if (stack.getCount() != 1 || !CellWrapperHelper.isContainer(stack) || !onServerThread()) return;
+        flush(stack);
+        EmptyStorageReset.tryReset(stack);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        // 按玩家错开，覆盖精妙自身 GUI 改动和菜单直接交换、快移产生的副本。
+        if ((player.level().getGameTime() + player.getId()) % INTERVAL_TICKS != 0) return;
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            refreshPlayerStack(inventory.getItem(i));
+        }
+        refreshPlayerStack(player.containerMenu.getCarried());
+    }
+
+    private static void refreshPlayerStack(ItemStack stack) {
+        if (!CellWrapperHelper.isContainer(stack)) return;
+        if (stack.has(ModCoreDataComponents.STORAGE_UUID)) {
+            flush(stack);
+            if (EmptyStorageReset.tryReset(stack)) return;
+        }
+        CellSummaryHelper.refresh(stack);
     }
 }

@@ -1,5 +1,6 @@
 package com.sophisticatedcells.mixin;
 
+import com.sophisticatedcells.util.CellWrapperHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -7,7 +8,6 @@ import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.fml.loading.FMLEnvironment;
 import net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.item.StorageItemClient;
 import net.p3pp3rf1y.sophisticatedstorage.item.WoodStorageBlockItem;
@@ -21,10 +21,10 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * 让未打包的箱子/木桶也能像背包一样预览内容。
+ * 让已有库存的未打包箱桶也能像背包一样预览内容。
  *
  * <p>精妙原本只在容器<b>已打包</b>或带有链接存储端点时才显示内容预览与
- * 「按 Shift 查看内容」提示，普通箱子物品悬停什么都没有。这里去掉该限制。</p>
+ * 「按 Shift 查看内容」提示。没有存储身份的空箱不应为预览而打开库存。</p>
  */
 @Mixin(WoodStorageBlockItem.class)
 public abstract class WoodStorageBlockItemMixin {
@@ -35,7 +35,7 @@ public abstract class WoodStorageBlockItemMixin {
 
     @Inject(method = "getTooltipImage", at = @At("HEAD"), cancellable = true)
     private void soph$getTooltipImage(ItemStack stack, CallbackInfoReturnable<Optional<TooltipComponent>> cir) {
-        if (!FMLEnvironment.dist.isClient()) {
+        if (CellWrapperHelper.isUninitializedStorage(stack)) {
             return;
         }
         // 与精妙自身逻辑一致：内部会判断 Shift 键，未按 Shift 时返回 null
@@ -54,11 +54,9 @@ public abstract class WoodStorageBlockItemMixin {
     @Inject(method = "appendHoverText", at = @At("RETURN"))
     private void soph$appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
                                       TooltipFlag flag, CallbackInfo ci) {
-        if (!FMLEnvironment.dist.isClient()) {
-            return;
-        }
         // 原逻辑已在 packed / 有链接端点时添加过提示
-        if (WoodStorageBlockItem.isPacked(stack) || StorageBlockEntity.hasLinkedStorageEndpoint(stack)) {
+        if (CellWrapperHelper.isUninitializedStorage(stack)
+                || WoodStorageBlockItem.isPacked(stack) || StorageBlockEntity.hasLinkedStorageEndpoint(stack)) {
             return;
         }
         // 按住 Shift 时由内容预览接管，不再显示提示

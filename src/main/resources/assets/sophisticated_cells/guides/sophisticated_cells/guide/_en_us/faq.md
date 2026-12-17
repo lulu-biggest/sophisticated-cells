@@ -104,20 +104,15 @@ The more upgrades the container has, the bigger the performance gap.
 
 # Is configuration lost if I place the container in the world and break it again?
 
-**Yes — this is a known issue at the moment.**
+**Chests, barrels, and limited barrels keep their AE2 partition, fuzzy mode, and cards.**
 
-The partition list, fuzzy mode and AE2 upgrade cards all live in **the item's components**,
-and Sophisticated's block place/break flow does not carry those components over. So the two
-cases behave completely differently:
+Two configured chests stay separate. If only one has settings, the pair can merge normally.
+Splitting the pair leaves the settings on the original chest. Packing both halves together keeps one copy.
 
-| Action | Configuration |
-|---|---|
-| Take it out of a drive, put it in a backpack, switch drives | ✅ stays intact |
-| **Place it in the world as a block, then break and pick it up** | ❌ partition list, fuzzy mode and AE2 cards are **all lost** |
+# Can I Shift-click a stack of chests into the IO Port?
 
-> **Advice**: once you have configured a partition list, avoid placing the container in the world
-> as a block again.
-> This is planned to be fixed in a future release.
+Yes. Each Shift-click moves one chest to the first free input slot. If all inputs are occupied, nothing moves.
+The Cell Workbench and ME Chest also accept one container at a time.
 
 # Can shulker boxes and tank blocks be used?
 

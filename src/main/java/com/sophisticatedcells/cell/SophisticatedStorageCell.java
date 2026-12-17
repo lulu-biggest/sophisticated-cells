@@ -8,37 +8,33 @@ import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
+import appeng.api.stacks.GenericStack;
 import appeng.api.stacks.KeyCounter;
 import appeng.api.storage.cells.CellState;
 import appeng.api.storage.cells.ISaveProvider;
 import appeng.api.storage.cells.StorageCell;
-import appeng.core.definitions.AEItems;
 import appeng.items.contents.CellConfig;
-import appeng.util.ConfigInventory;
 import appeng.util.prioritylist.IPartitionList;
+import com.sophisticatedcells.CellSummaryTicker;
 import com.sophisticatedcells.SophisticatedCells;
+import com.sophisticatedcells.util.CellCards;
 import com.sophisticatedcells.util.CellSummaryHelper;
 import com.sophisticatedcells.util.CellWrapperHelper;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
-import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
-import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeHandler;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.infinity.InfinityUpgradeItem;
-import net.p3pp3rf1y.sophisticatedstorage.item.StackStorageWrapper;
+
+import java.util.List;
 
 /**
  * 把精妙容器物品（箱子/木桶/背包）包装成 AE2 的 {@link StorageCell}。
  *
- * <p>物品与流体的存取都直接委托给容器的 {@link IStorageWrapper} /
- * {@link InventoryHandler} / 流体处理器，因此堆叠倍率、过滤器、虚空等
- * “存取行为”升级会原样生效。</p>
+ * <p>普通物品直接读写槽位，堆叠倍率由槽位上限决定；无限槽提取和流体交给精妙处理。</p>
  *
  * <p>容量映射：类型上限 = 槽位数；总容量 = Σ 每槽上限（每槽上限已含堆叠倍率）。</p>
  */
@@ -47,8 +43,9 @@ public class SophisticatedStorageCell implements StorageCell {
     private final ItemStack stack;
     private final ISaveProvider saveProvider;
 
-    /** 延迟创建，避免在尚未进入真实存储操作时就需要注册表访问（RegistryAccess）。 */
+    /** 真实库存和模拟库存分开，预览副本不能接收真实写入。 */
     private IStorageWrapper wrapper;
+    private IStorageWrapper preview;
 
     /** 基础堆叠倍率（限类木桶 > 1），-1 表示尚未计算。 */
     private int baseStackMultiplier = -1;
@@ -61,25 +58,21 @@ public class SophisticatedStorageCell implements StorageCell {
         this.saveProvider = saveProvider;
     }
 
-    private IStorageWrapper wrapper() {
-        if (wrapper == null) {
-            wrapper = createWrapper();
-        }
-        return wrapper;
+    private boolean hasNoStorage() {
+        return wrapper == null && CellWrapperHelper.isUninitializedStorage(stack);
     }
 
-    private IStorageWrapper createWrapper() {
-        Item item = stack.getItem();
-        if (item instanceof BackpackItem) {
-            return BackpackWrapper.fromStack(stack);
+    private IStorageWrapper wrapper() {
+        if (hasNoStorage()) {
+            if (preview == null) {
+                preview = CellWrapperHelper.getWrapperForRead(stack);
+            }
+            return preview;
         }
-
-        // 箱子/木桶的 StackStorageWrapper 反序列化内容时需要注册表访问。
-        var server = ServerLifecycleHooks.getCurrentServer();
-        if (server != null) {
-            return StackStorageWrapper.fromStack(server.registryAccess(), stack);
+        if (wrapper == null) {
+            wrapper = CellWrapperHelper.getWrapperForRead(stack);
         }
-        return new StackStorageWrapper(stack);
+        return wrapper;
     }
 
     /**
@@ -95,6 +88,9 @@ public class SophisticatedStorageCell implements StorageCell {
      */
     @Override
     public CellState getStatus() {
+        if (stack.getCount() != 1 || hasNoStorage()) {
+            return CellState.EMPTY;
+        }
         InventoryHandler inv = wrapper().getInventoryHandler();
 
         boolean anyItem = false;
@@ -111,6 +107,10 @@ public class SophisticatedStorageCell implements StorageCell {
                 if (s.getCount() < realSlotLimit(inv, slot)) {
                     hasSlotWithSpace = true;
                 }
+            }
+            // 一旦同时看见物品和空槽，剩余槽位和流体都不会改变指示灯。
+            if (anyItem && hasEmptySlot) {
+                return hasInfiniteSlots() ? CellState.EMPTY : CellState.NOT_EMPTY;
             }
         }
 
@@ -137,7 +137,7 @@ public class SophisticatedStorageCell implements StorageCell {
         // 无限升级：可无限存取，恒显示绿色。
         // AE2 的颜色映射里 EMPTY 才是绿色（NOT_EMPTY 是蓝色），且 EMPTY
         // 仅用于指示灯，不影响内容展示与存取。
-        if (hasInfiniteSlots(inv)) {
+        if (hasInfiniteSlots()) {
             return CellState.EMPTY;
         }
 
@@ -166,55 +166,24 @@ public class SophisticatedStorageCell implements StorageCell {
 
     @Override
     public void persist() {
-        // 把「已用槽位/已存数量/流体量」轻量汇总写进自定义数据组件，供客户端悬浮提示读取。
-        // （saveChanges 已在 insert/extract 里触发，这里只负责写汇总）
-        if (wrapper != null) {
-            writeCellSummary();
-        }
-    }
-
-    /** 把已用槽位/物品数/流体量写入物品的 CUSTOM_DATA 组件（供客户端悬浮提示）。 */
-    private void writeCellSummary() {
-        CellSummaryHelper.refresh(stack, wrapper);
-    }
-
-    /** 上次写汇总的游戏时间（tick）。 */
-    private long lastSummaryTick = Long.MIN_VALUE;
-
-    /**
-     * 请求更新悬浮汇总，带节流。
-     *
-     * <p>汇总需要全量扫描容器并构造 NBT，若每次插入都做，在 IO 端口/驱动器
-     * 批量传输时会成为明显热点。这里限制为每个游戏 tick 最多写一次，
-     * 对悬浮提示的观感没有影响，但能显著降低高频 IO 的开销。</p>
-     */
-    private void requestSummaryUpdate() {
-        if (wrapper == null) {
-            return;
-        }
-        var server = ServerLifecycleHooks.getCurrentServer();
-        if (server == null) {
-            // 无服务端（理论上不该发生）时退化为直接写
-            writeCellSummary();
-            return;
-        }
-        long now = server.overworld().getGameTime();
-        if (now != lastSummaryTick) {
-            lastSummaryTick = now;
-            writeCellSummary();
-        }
+        // 驱动器在读取槽位时也会请求保存，只有实际变动才需要扫描。
+        CellSummaryTicker.flush(stack);
     }
 
     @Override
     public long insert(AEKey what, long amount, Actionable mode, IActionSource source) {
-        // 白名单：配置了标记物品/流体时，只接受被标记的内容（含模糊卡/反向卡语义）
-        if (!isAllowed(what)) {
+        // 设备会缓存已打开的元件，必须在任何读写（含模拟和溢出销毁）前复核数量。
+        if (stack.getCount() != 1) {
             return 0;
         }
-        // 溢出销毁卡：只查一次组件，后续复用
-        boolean hasVoidCard = hasCard(AEItems.VOID_CARD.get());
-        // 需要知道这是不是容器里已有的类型
-        boolean alreadyStored = hasVoidCard && containsKey(what);
+        // 白名单：配置了标记物品/流体时，只接受被标记的内容（含模糊卡/反向卡语义）
+        updateFilter();
+        if (!partitionList.matchesFilter(what, partitionMode)) {
+            return 0;
+        }
+        // 只有未分区的溢出销毁卡才需要在写入前检查同类物品。
+        boolean checkNewType = cards.voiding() && partitionList.isEmpty();
+        boolean alreadyStored = checkNewType && containsKey(what);
 
         long inserted;
         if (what instanceof AEItemKey itemKey) {
@@ -224,31 +193,20 @@ public class SophisticatedStorageCell implements StorageCell {
         } else {
             return 0;
         }
-        if (inserted > 0 && mode == Actionable.MODULATE) {
-            // 汇总写入较贵（全量扫描 + NBT 构造），批量 IO 时按节流合并
-            requestSummaryUpdate();
-            if (saveProvider != null) {
-                saveProvider.saveChanges();
-            }
-        }
+        onTransfer(inserted, mode);
 
         // 溢出销毁卡：装不下的部分直接销毁，并视作全部插入成功。
         // 与 AE2 一致——SIMULATE 也必须返回 amount，否则上层会认为存不下而不来做插入。
         // 唯一的例外（对齐 AE2 的 !isPreformatted() 分支）：
         //   白名单为空 + 没有空槽 + 该类型尚未存储 → 不销毁，返回实际插入量。
         // 只要配置了白名单，被标记的物品即使挤不进去也一律销毁。
-        if (hasVoidCard && inserted < amount) {
-            if (!isPartitioned() && !alreadyStored && !hasFreeSlotForNewType()) {
+        if (cards.voiding() && inserted < amount) {
+            if (checkNewType && !alreadyStored && !hasFreeSlotForNewType()) {
                 return inserted;
             }
             return amount;
         }
         return inserted;
-    }
-
-    /** 是否配置了白名单（AE2 的 isPreformatted）。 */
-    private boolean isPartitioned() {
-        return !config().keySet().isEmpty();
     }
 
     /** 是否还有空槽位可以接纳一个新类型。 */
@@ -262,76 +220,42 @@ public class SophisticatedStorageCell implements StorageCell {
         return false;
     }
 
-    /** 白名单配置（来自元件工作台的标记），懒加载。 */
-    private ConfigInventory config;
-
-    /** 预构建的分区列表与匹配模式，避免每次 insert/extract 重复构建。 */
+    private ItemContainerContents cachedUpgrades;
+    private List<GenericStack> cachedPartition;
+    private FuzzyMode cachedFuzzyMode;
+    private CellCards cards;
     private IPartitionList partitionList;
     private IncludeExclude partitionMode;
 
-    /** 读取白名单配置（数据存在物品的 STORAGE_CELL_CONFIG_INV 组件里）。 */
-    private ConfigInventory config() {
-        if (config == null) {
-            config = CellConfig.create(stack);
+    /** 只比较三个配置组件，不因库存数量或悬浮汇总变化重建 AE2 匹配器。 */
+    private void updateFilter() {
+        var upgrades = stack.get(AEComponents.UPGRADES);
+        var partition = stack.get(AEComponents.STORAGE_CELL_CONFIG_INV);
+        var mode = stack.getOrDefault(AEComponents.STORAGE_CELL_FUZZY_MODE, FuzzyMode.IGNORE_ALL);
+        if (partitionList != null && cachedUpgrades == upgrades && cachedPartition == partition
+                && cachedFuzzyMode == mode) return;
+
+        cards = CellCards.read(stack);
+        var builder = IPartitionList.builder();
+        if (cards.fuzzy()) {
+            builder.fuzzyMode(mode);
         }
-        return config;
-    }
-
-    /**
-     * 分区列表（含模糊/反向卡语义），懒加载并缓存。
-     *
-     * <p>AE2 原版在库存构造时构建一次；这里同样缓存，避免每次插入都重建对象。</p>
-     */
-    private IPartitionList partitionList() {
-        if (partitionList == null) {
-            IPartitionList.Builder builder = IPartitionList.builder();
-            if (hasCard(AEItems.FUZZY_CARD.get())) {
-                builder.fuzzyMode(fuzzyMode());
-            }
-            builder.addAll(config().keySet());
-            partitionList = builder.build();
-            partitionMode = hasCard(AEItems.INVERTER_CARD.get())
-                    ? IncludeExclude.BLACKLIST
-                    : IncludeExclude.WHITELIST;
+        // 没有标记时不为每个空箱构造 63 格的工作台库存。
+        if (CellSummaryHelper.hasPartition(stack)) {
+            builder.addAll(CellConfig.create(stack).keySet());
         }
-        return partitionList;
-    }
-
-    private IncludeExclude partitionMode() {
-        partitionList();
-        return partitionMode;
-    }
-
-    /** 直接读 AE2 的升级卡组件判断卡是否安装（避免为读卡创建整套存储包装器）。 */
-    private boolean hasCard(Item cardItem) {
-        ItemContainerContents contents = stack.get(AEComponents.UPGRADES);
-        if (contents == null) {
-            return false;
-        }
-        for (ItemStack installed : contents.nonEmptyItems()) {
-            if (installed.is(cardItem)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** 模糊模式（模糊卡未安装时无意义）。 */
-    private FuzzyMode fuzzyMode() {
-        FuzzyMode mode = stack.get(AEComponents.STORAGE_CELL_FUZZY_MODE);
-        return mode != null ? mode : FuzzyMode.IGNORE_ALL;
-    }
-
-    /**
-     * 白名单判断，完全沿用 AE2 的语义：
-     * 模糊卡 → 按 FuzzyMode 匹配；反向卡 → 白名单变成黑名单；未标记时全允许。
-     */
-    private boolean isAllowed(AEKey key) {
-        return partitionList().matchesFilter(key, partitionMode());
+        partitionList = builder.build();
+        partitionMode = cards.inverted() ? IncludeExclude.BLACKLIST : IncludeExclude.WHITELIST;
+        cachedUpgrades = upgrades;
+        cachedPartition = partition;
+        cachedFuzzyMode = mode;
     }
 
     /** 容器里是否已存有该 key（用于溢出销毁的「新类型」判断）。 */
     private boolean containsKey(AEKey key) {
+        if (hasNoStorage()) {
+            return false;
+        }
         IStorageWrapper w = wrapper();
         InventoryHandler inv = w.getInventoryHandler();
         if (key instanceof AEItemKey itemKey) {
@@ -366,7 +290,7 @@ public class SophisticatedStorageCell implements StorageCell {
      *
      * <p>这里改为直接检查升级仓库里是否真的装了无限升级物品。</p>
      */
-    private boolean hasInfiniteSlots(InventoryHandler inv) {
+    private boolean hasInfiniteSlots() {
         // 升级不会在 cell 生命周期内变化，缓存避免每次 IO 都全槽扫描
         if (infiniteSlotsCache < 0) {
             infiniteSlotsCache = hasInfinityUpgrade() ? 1 : 0;
@@ -408,24 +332,32 @@ public class SophisticatedStorageCell implements StorageCell {
     }
 
     private long insertItems(AEItemKey key, long amount, Actionable mode) {
+        if (mode == Actionable.MODULATE && amount > 0 && hasNoStorage()) {
+            wrapper = CellWrapperHelper.getWrapper(stack);
+            preview = null;
+            infiniteSlotsCache = -1;
+        }
         // 用纯槽位操作（getStackInSlot/setStackInSlot/getSlotLimit），绕过 InventoryHandler.insertItem
         // 的过滤器/虚空/压缩等升级逻辑，让元件只保留「堆叠升级」（通过 getSlotLimit 生效）的效果。
         InventoryHandler inv = wrapper().getInventoryHandler();
 
         // 装了无限升级时：单个槽位可无限取出，因此同类物品直接吸收，不再占用新槽位
-        if (hasInfiniteSlots(inv)) {
+        if (hasInfiniteSlots()) {
             return insertItemsIntoInfinite(inv, key, amount, mode);
         }
 
         long remaining = amount;
         long inserted = 0;
 
-        // 先合并到已有同类物品的槽位
+        // 先合并到已有同类物品的槽位，顺便记下首个空槽，避免第二轮再扫满槽。
+        int firstEmpty = inv.getSlots();
         for (int slot = 0; slot < inv.getSlots() && remaining > 0; slot++) {
             ItemStack existing = inv.getStackInSlot(slot);
-            if (existing.isEmpty() || !key.matches(existing)) {
+            if (existing.isEmpty()) {
+                if (slot < firstEmpty) firstEmpty = slot;
                 continue;
             }
+            if (!key.matches(existing)) continue;
             long space = realSlotLimit(inv, slot) - existing.getCount();
             if (space <= 0) {
                 continue;
@@ -439,7 +371,7 @@ public class SophisticatedStorageCell implements StorageCell {
         }
 
         // 再放入空槽位
-        for (int slot = 0; slot < inv.getSlots() && remaining > 0; slot++) {
+        for (int slot = firstEmpty; slot < inv.getSlots() && remaining > 0; slot++) {
             if (!inv.getStackInSlot(slot).isEmpty()) {
                 continue;
             }
@@ -545,6 +477,9 @@ public class SophisticatedStorageCell implements StorageCell {
 
     @Override
     public long extract(AEKey what, long amount, Actionable mode, IActionSource source) {
+        if (stack.getCount() != 1 || hasNoStorage()) {
+            return 0;
+        }
         // 与 AE2 原版一致：白名单只限制「存入」，已存内容一律允许取出
         long extracted;
         if (what instanceof AEItemKey itemKey) {
@@ -554,13 +489,15 @@ public class SophisticatedStorageCell implements StorageCell {
         } else {
             return 0;
         }
-        if (extracted > 0 && mode == Actionable.MODULATE) {
-            requestSummaryUpdate();
-            if (saveProvider != null) {
-                saveProvider.saveChanges();
-            }
-        }
+        onTransfer(extracted, mode);
         return extracted;
+    }
+
+    /** 模拟操作和没有实际转移的请求不能触发汇总或持久化。 */
+    private void onTransfer(long transferred, Actionable mode) {
+        if (transferred <= 0 || mode != Actionable.MODULATE) return;
+        if (wrapper != null) CellSummaryTicker.changed(stack, wrapper);
+        if (saveProvider != null) saveProvider.saveChanges();
     }
 
     private long extractItems(AEItemKey key, long amount, Actionable mode) {
@@ -568,7 +505,7 @@ public class SophisticatedStorageCell implements StorageCell {
         InventoryHandler inv = wrapper().getInventoryHandler();
 
         // 装了无限升级时，槽位可无限取出，交给精妙自身处理以保持一致语义
-        if (hasInfiniteSlots(inv)) {
+        if (hasInfiniteSlots()) {
             long remaining = amount;
             long extracted = 0;
             for (int slot = 0; slot < inv.getSlots() && remaining > 0; slot++) {
@@ -619,6 +556,9 @@ public class SophisticatedStorageCell implements StorageCell {
 
     @Override
     public void getAvailableStacks(KeyCounter out) {
+        if (stack.getCount() != 1 || hasNoStorage()) {
+            return;
+        }
         InventoryHandler inv = wrapper().getInventoryHandler();
         for (int slot = 0; slot < inv.getSlots(); slot++) {
             ItemStack s = inv.getStackInSlot(slot);

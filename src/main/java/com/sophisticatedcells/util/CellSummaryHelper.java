@@ -1,18 +1,16 @@
 package com.sophisticatedcells.util;
 
-import net.minecraft.core.HolderLookup;
+import appeng.api.config.FuzzyMode;
+import appeng.api.ids.AEComponents;
+import appeng.api.stacks.GenericStack;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
-import appeng.api.stacks.GenericStack;
-
-import java.util.ArrayList;
-import java.util.List;
+import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 元件悬浮提示用的「内容汇总」读写。
@@ -26,166 +24,163 @@ public final class CellSummaryHelper {
     /** CUSTOM_DATA 里的根标签名。 */
     public static final String ROOT_TAG = "sophisticated_cells";
 
-    /** 汇总里内容列表的标签名。 */
-    public static final String CONTENT_TAG = "content";
-
     private CellSummaryHelper() {
     }
 
-    /** 汇总字段（用于比较是否有变化）。 */
-    private record Summary(int usedSlots, long totalCount, long fluidAmount, int usedFluidTanks, long maxPerSlot) {
+    /** 同一次扫描获取分子与分母。即使库存为空，也要明确同步零值。 */
+    public record Summary(int usedSlots, int totalSlots, long totalCount, long capacity, long maxPerSlot,
+                          int usedFluidTanks, int totalTanks, long fluidAmount, long fluidCapacity) {
+        private CompoundTag toTag() {
+            var tag = new CompoundTag();
+            tag.putInt("usedSlots", usedSlots);
+            tag.putInt("totalSlots", totalSlots);
+            tag.putLong("totalCount", totalCount);
+            tag.putLong("capacity", capacity);
+            tag.putLong("maxPerSlot", maxPerSlot);
+            tag.putInt("usedFluidTanks", usedFluidTanks);
+            tag.putInt("totalTanks", totalTanks);
+            tag.putLong("fluidAmount", fluidAmount);
+            tag.putLong("fluidCapacity", fluidCapacity);
+            return tag;
+        }
+
+        private static Summary fromTag(CompoundTag tag) {
+            return new Summary(tag.getInt("usedSlots"), tag.getInt("totalSlots"), tag.getLong("totalCount"),
+                    tag.getLong("capacity"), tag.getLong("maxPerSlot"), tag.getInt("usedFluidTanks"),
+                    tag.getInt("totalTanks"), tag.getLong("fluidAmount"), tag.getLong("fluidCapacity"));
+        }
     }
 
-    /** 汇总里最多记录多少条内容用于 tooltip 图标展示。 */
-    public static final int MAX_TOOLTIP_CONTENT = 20;
-
-    /** 收集前 {@code limit} 条内容，用于 tooltip 的物品图标。 */
-    public static List<GenericStack> collectContent(IStorageWrapper wrapper, int limit) {
-        List<GenericStack> content = new ArrayList<>();
-        var inv = wrapper.getInventoryHandler();
-        for (int slot = 0; slot < inv.getSlots() && content.size() < limit; slot++) {
-            ItemStack s = inv.getStackInSlot(slot);
-            if (!s.isEmpty()) {
-                GenericStack gs = GenericStack.fromItemStack(s.copyWithCount(1));
-                if (gs != null) {
-                    content.add(gs);
-                }
-            }
-        }
-        var fluidHandler = wrapper.getFluidHandler();
-        if (fluidHandler.isPresent()) {
-            for (int tank = 0; tank < fluidHandler.get().getTanks() && content.size() < limit; tank++) {
-                var fs = fluidHandler.get().getFluidInTank(tank);
-                if (!fs.isEmpty()) {
-                    GenericStack gs = GenericStack.fromFluidStack(fs.copyWithAmount(1));
-                    if (gs != null) {
-                        content.add(gs);
-                    }
-                }
-            }
-        }
-        return content;
-    }
-
-    /** 读取汇总里记录的内容列表（客户端用）。 */
-    public static List<GenericStack> readContent(CompoundTag summary, HolderLookup.Provider registries) {
-        List<GenericStack> result = new ArrayList<>();
-        ListTag list = summary.getList(CONTENT_TAG, Tag.TAG_COMPOUND);
-        for (int i = 0; i < list.size(); i++) {
-            try {
-                GenericStack gs = GenericStack.readTag(registries, list.getCompound(i));
-                if (gs != null) {
-                    result.add(gs);
-                }
-            } catch (Exception ignored) {
-                // 单条解析失败时跳过
-            }
-        }
-        return result;
-    }
-
-    /** 根据包装器内容计算汇总（槽位只遍历一次，同时统计数量与单槽上限）。 */
     private static Summary compute(ItemStack stack, IStorageWrapper wrapper) {
         var inv = wrapper.getInventoryHandler();
-        // 基础倍率必须从方块取：物品态包装器的 getBaseStackSizeMultiplier() 恒为 1
-        int baseMultiplier = CellWrapperHelper.getBaseStackSizeMultiplier(stack);
-
+        int slots = inv.getSlots();
+        int multiplier = CellWrapperHelper.getBaseStackSizeMultiplier(stack);
         int usedSlots = 0;
-        long totalCount = 0;
+        long count = 0;
+        long capacity = 0;
         long maxPerSlot = 0;
-        for (int slot = 0; slot < inv.getSlots(); slot++) {
-            maxPerSlot = Math.max(maxPerSlot, (long) inv.getSlotLimit(slot) * baseMultiplier);
-            ItemStack s = inv.getStackInSlot(slot);
-            if (!s.isEmpty()) {
+        for (int i = 0; i < slots; i++) {
+            long limit = (long) inv.getSlotLimit(i) * multiplier;
+            capacity += limit;
+            maxPerSlot = Math.max(maxPerSlot, limit);
+            var item = inv.getStackInSlot(i);
+            if (!item.isEmpty()) {
                 usedSlots++;
-                totalCount += s.getCount();
+                count += item.getCount();
             }
         }
-
-        long fluidAmount = 0;
-        int usedFluidTanks = 0;
-        var fluidHandler = wrapper.getFluidHandler();
-        if (fluidHandler.isPresent()) {
-            for (int tank = 0; tank < fluidHandler.get().getTanks(); tank++) {
-                var fluidInTank = fluidHandler.get().getFluidInTank(tank);
-                if (!fluidInTank.isEmpty()) {
-                    usedFluidTanks++;
-                    fluidAmount += fluidInTank.getAmount();
-                }
+        var fluids = wrapper.getFluidHandler().orElse(null);
+        int tanks = fluids == null ? 0 : fluids.getTanks();
+        int usedTanks = 0;
+        long amount = 0;
+        long fluidCapacity = 0;
+        for (int i = 0; i < tanks; i++) {
+            fluidCapacity += fluids.getTankCapacity(i);
+            var fluid = fluids.getFluidInTank(i);
+            if (!fluid.isEmpty()) {
+                usedTanks++;
+                amount += fluid.getAmount();
             }
         }
-        return new Summary(usedSlots, totalCount, fluidAmount, usedFluidTanks, maxPerSlot);
+        return new Summary(usedSlots, slots, count, capacity, maxPerSlot, usedTanks, tanks, amount, fluidCapacity);
     }
 
-    /** 读取物品上已有的汇总（没有则返回空标签）。 */
     public static CompoundTag read(ItemStack stack) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data == null) {
-            return new CompoundTag();
-        }
+        if (data == null || !data.contains(ROOT_TAG)) return new CompoundTag();
         return data.copyTag().getCompound(ROOT_TAG);
     }
 
-    /**
-     * 用给定包装器刷新物品上的汇总；内容未变化时不写入（避免无谓的同步）。
-     *
-     * @return 是否真的写入了
-     */
+    /** 本地精妙库存可能是上次按 Shift 时的缓存，不能用它覆盖服务端给出的零值。 */
+    @Nullable
+    public static Summary snapshot(ItemStack stack) {
+        var tag = read(stack);
+        return tag.getInt("totalSlots") > 0 ? Summary.fromTag(tag) : null;
+    }
+
+    public static Summary forTooltip(ItemStack stack, IStorageWrapper wrapper) {
+        Summary saved = snapshot(stack);
+        return saved != null ? saved : compute(stack, wrapper);
+    }
+
+    /** 只回收本模组在首次实际写入时分配的身份，不能接管精妙或其他模组已有的存储。 */
+    static void markCreated(ItemStack stack) {
+        var id = stack.get(ModCoreDataComponents.STORAGE_UUID);
+        if (id == null) return;
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            var data = new CompoundTag();
+            data.putUUID("createdStorage", id);
+            tag.put(ROOT_TAG, data);
+        });
+    }
+
+    /** 不同步物品明细；Shift 预览仍走精妙自身的内容同步协议。 */
     public static boolean refresh(ItemStack stack, IStorageWrapper wrapper) {
+        if (stack.getCount() != 1 || CellWrapperHelper.isUninitializedStorage(stack)) return false;
         Summary summary;
         try {
             summary = compute(stack, wrapper);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             return false;
         }
-
-        CompoundTag old = read(stack);
-        // 数字没变、且已经带有内容列表与单槽上限时才跳过；否则补写一次
-        if (old.getInt("usedSlots") == summary.usedSlots()
-                && old.getLong("totalCount") == summary.totalCount()
-                && old.getLong("fluidAmount") == summary.fluidAmount()
-                && old.getInt("usedFluidTanks") == summary.usedFluidTanks()
-                && old.getLong("maxPerSlot") == summary.maxPerSlot()
-                && old.contains(CONTENT_TAG)) {
-            return false;
-        }
-
-        CompoundTag summaryTag = new CompoundTag();
-        summaryTag.putInt("usedSlots", summary.usedSlots());
-        summaryTag.putLong("totalCount", summary.totalCount());
-        summaryTag.putLong("fluidAmount", summary.fluidAmount());
-        summaryTag.putInt("usedFluidTanks", summary.usedFluidTanks());
-        summaryTag.putLong("maxPerSlot", summary.maxPerSlot());
-        writeContent(summaryTag, wrapper);
-
-        CustomData existing = stack.get(DataComponents.CUSTOM_DATA);
-        CompoundTag tag = existing != null ? existing.copyTag() : new CompoundTag();
-        tag.put(ROOT_TAG, summaryTag);
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        var old = read(stack);
+        if (summary.totalSlots() <= 0 || summary.equals(Summary.fromTag(old))) return false;
+        var updated = summary.toTag();
+        if (old.hasUUID("createdStorage")) updated.putUUID("createdStorage", old.getUUID("createdStorage"));
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.put(ROOT_TAG, updated));
         return true;
     }
 
-    /** 把内容列表写进汇总（供客户端绘制 tooltip 图标）。 */
-    private static void writeContent(CompoundTag summaryTag, IStorageWrapper wrapper) {
-        var server = ServerLifecycleHooks.getCurrentServer();
-        if (server == null) {
-            return;
-        }
-        var registries = server.registryAccess();
-        ListTag list = new ListTag();
-        for (GenericStack gs : collectContent(wrapper, MAX_TOOLTIP_CONTENT)) {
-            try {
-                list.add(GenericStack.writeTag(registries, gs));
-            } catch (Exception ignored) {
-                // 单条写入失败时跳过
+    /** 只读分区标记，避免为了判空创建带写回监听器的工作台库存。 */
+    public static boolean hasPartition(ItemStack stack) {
+        return hasPartition(stack.getComponents());
+    }
+
+    public static boolean hasPartition(DataComponentMap components) {
+        var config = components.get(AEComponents.STORAGE_CELL_CONFIG_INV);
+        if (config != null) {
+            for (GenericStack entry : config) {
+                if (entry != null) {
+                    return true;
+                }
             }
         }
-        summaryTag.put(CONTENT_TAG, list);
+        return false;
+    }
+
+    /**
+     * AE2 清空分区后可能留下 63 个 null，卸下最后一张卡后也可能留下空组件。
+     * 只清理没有存储身份的箱桶，不动 UUID、精妙设置和其他模组的自定义数据。
+     * @return 是否为无需读取真实库存的空箱桶
+     */
+    public static boolean normalizeEmptyStorage(ItemStack stack) {
+        if (!CellWrapperHelper.isUninitializedStorage(stack)) {
+            return false;
+        }
+        if (stack.has(AEComponents.STORAGE_CELL_CONFIG_INV) && !hasPartition(stack)) {
+            stack.remove(AEComponents.STORAGE_CELL_CONFIG_INV);
+        }
+        var cards = stack.get(AEComponents.UPGRADES);
+        if (cards != null && !cards.nonEmptyItems().iterator().hasNext()) {
+            stack.remove(AEComponents.UPGRADES);
+        }
+        if (stack.get(AEComponents.STORAGE_CELL_FUZZY_MODE) == FuzzyMode.IGNORE_ALL) {
+            stack.remove(AEComponents.STORAGE_CELL_FUZZY_MODE);
+        }
+        var custom = stack.get(DataComponents.CUSTOM_DATA);
+        if (custom != null && custom.contains(ROOT_TAG)) {
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(ROOT_TAG));
+        }
+        return true;
     }
 
     /** 自动获取包装器并刷新汇总（异常时静默跳过）。 */
     public static void refresh(ItemStack stack) {
         if (!CellWrapperHelper.isContainer(stack)) {
+            return;
+        }
+        if (normalizeEmptyStorage(stack) || stack.getCount() != 1
+                || !stack.has(ModCoreDataComponents.STORAGE_UUID)) {
             return;
         }
         try {

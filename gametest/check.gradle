@@ -1,0 +1,17 @@
+// 独立游戏测试：gradlew -I gametest/check.gradle runScCheck
+// 测试输出及临时存档只在 build 下生成；普通构建不包含测试类。
+gradle.beforeProject { p ->
+    p.plugins.withId('net.neoforged.moddev') {
+        p.layout.buildDirectory.set(p.file('build/sc-check'))
+        // ModDev 会提前确定主源码的编译目录，必须连同输出路径一起隔离。
+        p.sourceSets.main.java.destinationDirectory.set(p.layout.buildDirectory.dir('classes/java/main'))
+        // 已显式依赖 Modrinth 的 GuideME，排除 AE2 间接引入的旧版本。
+        p.configurations.runtimeClasspath.exclude(group: 'org.appliedenergistics', module: 'guideme')
+        p.sourceSets.main.java.srcDir(p.file('gametest/java'))
+        p.neoForge.runs.create('scCheck') {
+            type = 'gameTestServer'
+            gameDirectory = p.file('build/sc-check/world-run')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'minecraft'
+        }
+    }
+}

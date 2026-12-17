@@ -3,6 +3,7 @@ package com.sophisticatedcells.mixin;
 import appeng.api.storage.cells.ICellWorkbenchItem;
 import appeng.blockentity.misc.CellWorkbenchBlockEntity;
 import appeng.api.inventories.ISegmentedInventory;
+import appeng.util.ConfigInventory;
 import com.sophisticatedcells.upgrade.SophisticatedCellWorkbenchItem;
 import com.sophisticatedcells.util.CellWrapperHelper;
 import net.minecraft.world.item.ItemStack;
@@ -22,7 +23,16 @@ public abstract class CellWorkbenchBlockEntityMixin {
         var cellInv = ((ISegmentedInventory) this).getSubInventory(ISegmentedInventory.CELLS);
         ItemStack stack = cellInv.getStackInSlot(0);
         if (!stack.isEmpty() && CellWrapperHelper.isContainer(stack)) {
-            cir.setReturnValue(new SophisticatedCellWorkbenchItem(stack));
+            cir.setReturnValue(stack.getCount() == 1 ? new SophisticatedCellWorkbenchItem(stack) : null);
+        }
+    }
+
+    // AE2 会缓存分区库存；数量异常时即使已有缓存，也不能让 configChanged 写回整叠。
+    @Inject(method = "getCellConfigInventory", at = @At("HEAD"), cancellable = true, remap = false)
+    private void soph$guardConfig(CallbackInfoReturnable<ConfigInventory> cir) {
+        ItemStack stack = ((ISegmentedInventory) this).getSubInventory(ISegmentedInventory.CELLS).getStackInSlot(0);
+        if (stack.getCount() > 1 && CellWrapperHelper.isContainer(stack)) {
+            cir.setReturnValue(null);
         }
     }
 }

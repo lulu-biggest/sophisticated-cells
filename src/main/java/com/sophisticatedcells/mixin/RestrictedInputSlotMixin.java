@@ -1,6 +1,7 @@
 package com.sophisticatedcells.mixin;
 
 import appeng.menu.slot.RestrictedInputSlot;
+import com.sophisticatedcells.util.CellSlotRules;
 import com.sophisticatedcells.util.CellWrapperHelper;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,7 +25,9 @@ public abstract class RestrictedInputSlotMixin {
     @Inject(method = "mayPlace", at = @At("HEAD"), cancellable = true)
     private void soph$mayPlace(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
         if (soph$getWhich() == RestrictedInputSlot.PlacableItemType.WORKBENCH_CELL && CellWrapperHelper.isContainer(stack)) {
-            cir.setReturnValue(true);
+            // 菜单先拆出单件；直接插入、拖拽也不能整叠放入或向已有元件追加。
+            var slot = (RestrictedInputSlot) (Object) this;
+            cir.setReturnValue(slot.isSlotEnabled() && CellSlotRules.canPlace(stack, slot.getItem()));
         }
     }
 }

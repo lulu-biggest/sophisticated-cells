@@ -40,16 +40,16 @@ public class SophisticatedCells {
     /**
      * 把「精妙容器 × 模糊卡/反向卡/溢出销毁卡」注册进 AE2 的升级关联表。
      *
-     * <p>AE2 的 {@code Upgrades.getMaxInstallable} 对未注册的组合返回 0，
-     * 不注册的话元件工作台连一张卡都装不进去。</p>
+     * <p>AE2 的升级仓库按「卡、容器」这个顺序查询上限，顺序颠倒会使单件的
+     * {@code insertItem} 被拒绝。共用一个提示分组，避免逐行列出所有材质和等级。</p>
      */
     private static void registerUpgradeCardAssociations() {
         int registered = 0;
         for (Item item : BuiltInRegistries.ITEM) {
             if (item instanceof ChestBlockItem || item instanceof BarrelBlockItem || item instanceof BackpackItem) {
-                Upgrades.add(item, AEItems.FUZZY_CARD.get(), 1);
-                Upgrades.add(item, AEItems.INVERTER_CARD.get(), 1);
-                Upgrades.add(item, AEItems.VOID_CARD.get(), 1);
+                Upgrades.add(AEItems.FUZZY_CARD.get(), item, 1, "mod.sophisticated_cells.name");
+                Upgrades.add(AEItems.INVERTER_CARD.get(), item, 1, "mod.sophisticated_cells.name");
+                Upgrades.add(AEItems.VOID_CARD.get(), item, 1, "mod.sophisticated_cells.name");
                 registered++;
             }
         }

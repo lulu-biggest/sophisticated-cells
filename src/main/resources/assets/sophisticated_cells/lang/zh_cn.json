@@ -1,5 +1,9 @@
 {
   "mod.sophisticated_cells.name": "Sophisticated-Cells",
+  "sophisticated_cells.chest.merge_conflict": "两个箱子都有 AE2 配置，已保持为独立单箱。",
+  "sophisticated_cells.chest.pack_conflict": "双箱两侧都有 AE2 配置，请先拆分并清除一侧配置。",
+  "sophisticated_cells.chest.break_conflict": "双箱两侧都有 AE2 配置，已阻止整箱掉落以保护配置。",
+  "sophisticated_cells.chest.empty_first": "双箱两侧都有 AE2 配置，请先取出物品和精妙升级，再分别拆除。",
   "sophisticated_cells.tooltip.slots": "槽位: %s/%s",
   "sophisticated_cells.tooltip.capacity": "容量: %s/%s",
   "sophisticated_cells.tooltip.remaining": "剩余可存: %s",

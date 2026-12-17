@@ -3,6 +3,8 @@ package com.sophisticatedcells.upgrade;
 import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.UpgradeInventories;
 import appeng.core.definitions.AEItems;
+import com.sophisticatedcells.CellSummaryTicker;
+import com.sophisticatedcells.util.CellWrapperHelper;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.tags.TagKey;
@@ -11,10 +13,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.IUpgradeItem;
-import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeHandler;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.infinity.InfinityUpgradeItem;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.stack.StackUpgradeItem;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.tank.TankUpgradeItem;
+import net.p3pp3rf1y.sophisticatedstorage.item.StorageBlockItem;
 
 /**
  * 复合升级仓库：把精妙的 {@link UpgradeHandler} 与 AE2 的升级卡统一暴露给元件工作台。
@@ -44,23 +46,38 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
     public static final int AE2_WORKBENCH_SLOTS = 8;
 
     private final ItemStack containerStack;
-    private final ItemLike upgradableItem;
-    private final IStorageWrapper storageWrapper;
-    private final UpgradeHandler upgradeHandler;
+    private IStorageWrapper storageWrapper;
+    private boolean preview;
+    private final int initialSlots;
     private final TagKey<Item> upgradeTag;
     /** 精妙真实存储类型（chest/barrel/limited_barrel/backpack），用于数量限制。 */
     private final String storageType;
     /** AE2 卡仓库（懒加载，存在容器物品的 UPGRADES 组件里）。 */
     private IUpgradeInventory cardInventory;
 
-    public SophisticatedUpgradeInventory(ItemStack containerStack, ItemLike upgradableItem, IStorageWrapper storageWrapper,
-                                         UpgradeHandler upgradeHandler, TagKey<Item> upgradeTag, String storageType) {
+    public SophisticatedUpgradeInventory(ItemStack containerStack, TagKey<Item> upgradeTag, String storageType) {
         this.containerStack = containerStack;
-        this.upgradableItem = upgradableItem;
-        this.storageWrapper = storageWrapper;
-        this.upgradeHandler = upgradeHandler;
         this.upgradeTag = upgradeTag;
         this.storageType = storageType;
+        preview = CellWrapperHelper.isUninitializedStorage(containerStack);
+        if (preview) {
+            // 精妙读取槽数时会补写默认组件，所以只让它操作副本。
+            initialSlots = StorageBlockItem.getNumberOfUpgradeSlots(containerStack.copy());
+        } else {
+            storageWrapper = CellWrapperHelper.getWrapper(containerStack);
+            initialSlots = storageWrapper.getUpgradeHandler().getSlots();
+        }
+    }
+
+    /** 校验和模拟使用临时库存，第一件精妙升级真正写入时才打开原物品。 */
+    private IStorageWrapper wrapper(boolean write) {
+        if (preview && write) {
+            storageWrapper = CellWrapperHelper.getWrapper(containerStack);
+            preview = false;
+        } else if (storageWrapper == null) {
+            storageWrapper = CellWrapperHelper.getWrapperForRead(containerStack);
+        }
+        return storageWrapper;
     }
 
     // ---------- 槽位路由 ----------
@@ -74,7 +91,7 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
     // 结果只能装 1 张 AE2 卡。把卡槽前置后，3 个卡槽始终落在前 8 个内。
 
     private int sophSlots() {
-        return upgradeHandler.getSlots();
+        return preview ? initialSlots : storageWrapper.getUpgradeHandler().getSlots();
     }
 
     /** 该槽位是否是 AE2 卡槽（前 CARD_SLOTS 个）。 */
@@ -130,21 +147,29 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
 
     @Override
     public int size() {
-        return sophSlots() + CARD_SLOTS;
+        // 工作台可能复用已缓存的升级仓库，实际操作时也要校验原物品栈。
+        return containerStack.getCount() == 1 ? sophSlots() + CARD_SLOTS : 0;
     }
 
     @Override
     public ItemStack getStackInSlot(int slot) {
+        if (containerStack.getCount() != 1) {
+            return ItemStack.EMPTY;
+        }
         if (isCardSlot(slot)) {
             int index = cardIndex(slot);
             return index < CARD_SLOTS ? cards().getStackInSlot(index) : ItemStack.EMPTY;
         }
         int s = sophIndex(slot);
-        return s >= 0 && s < sophSlots() ? upgradeHandler.getStackInSlot(s) : ItemStack.EMPTY;
+        return !preview && s >= 0 && s < sophSlots()
+                ? storageWrapper.getUpgradeHandler().getStackInSlot(s) : ItemStack.EMPTY;
     }
 
     @Override
     public void setItemDirect(int slot, ItemStack stack) {
+        if (containerStack.getCount() != 1) {
+            return;
+        }
         if (isCardSlot(slot)) {
             int index = cardIndex(slot);
             if (index < CARD_SLOTS) {
@@ -153,13 +178,17 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
             return;
         }
         int s = sophIndex(slot);
-        if (s >= 0 && s < sophSlots()) {
-            upgradeHandler.setStackInSlot(s, stack);
+        if (s >= 0 && s < sophSlots() && !(preview && stack.isEmpty())) {
+            wrapper(true).getUpgradeHandler().setStackInSlot(s, stack);
+            CellSummaryTicker.changed(containerStack, storageWrapper);
         }
     }
 
     @Override
     public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+        if (containerStack.getCount() != 1) {
+            return stack;
+        }
         if (isCardSlot(slot)) {
             int index = cardIndex(slot);
             if (index >= CARD_SLOTS || !isValidCardForSlot(index, stack)) {
@@ -168,19 +197,33 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
             return cards().insertItem(index, stack, simulate);
         }
         int s = sophIndex(slot);
-        return s >= 0 && s < sophSlots() ? upgradeHandler.insertItem(s, stack, simulate) : stack;
+        if (s < 0 || s >= sophSlots() || stack.isEmpty()) {
+            return stack;
+        }
+        if (preview && !simulate && !isItemValid(slot, stack)) {
+            return stack;
+        }
+        var remainder = wrapper(!simulate).getUpgradeHandler().insertItem(s, stack, simulate);
+        if (!simulate && remainder.getCount() < stack.getCount()) {
+            CellSummaryTicker.changed(containerStack, storageWrapper);
+        }
+        return remainder;
     }
 
     @Override
     public ItemStack extractItem(int slot, int amount, boolean simulate) {
+        if (containerStack.getCount() != 1) {
+            return ItemStack.EMPTY;
+        }
         if (isCardSlot(slot)) {
             int index = cardIndex(slot);
             return index < CARD_SLOTS ? cards().extractItem(index, amount, simulate) : ItemStack.EMPTY;
         }
         int s = sophIndex(slot);
-        return s >= 0 && s < sophSlots()
-                ? upgradeHandler.extractItem(s, amount, simulate)
-                : ItemStack.EMPTY;
+        if (preview || s < 0 || s >= sophSlots()) return ItemStack.EMPTY;
+        var taken = storageWrapper.getUpgradeHandler().extractItem(s, amount, simulate);
+        if (!simulate && !taken.isEmpty()) CellSummaryTicker.changed(containerStack, storageWrapper);
+        return taken;
     }
 
     @Override
@@ -189,11 +232,14 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
             return 1;
         }
         int s = sophIndex(slot);
-        return s >= 0 && s < sophSlots() ? upgradeHandler.getSlotLimit(s) : 1;
+        return !preview && s >= 0 && s < sophSlots() ? storageWrapper.getUpgradeHandler().getSlotLimit(s) : 1;
     }
 
     @Override
     public boolean isItemValid(int slot, ItemStack stack) {
+        if (containerStack.getCount() != 1) {
+            return false;
+        }
         if (stack.isEmpty()) {
             return true;
         }
@@ -219,7 +265,7 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
             if (!withinCountLimit(upgrade)) {
                 return false;
             }
-            return upgrade.canAddUpgradeTo(storageWrapper, stack, false, false).successful();
+            return upgrade.canAddUpgradeTo(wrapper(false), stack, false, false).successful();
         }
         return false;
     }
@@ -245,7 +291,7 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
         int sameItemSlots = 0;
         int sameGroupSlots = 0;
         for (int i = 0; i < sophSlots(); i++) {
-            ItemStack existing = upgradeHandler.getStackInSlot(i);
+            ItemStack existing = getStackInSlot(i + CARD_SLOTS);
             if (existing.isEmpty() || !(existing.getItem() instanceof IUpgradeItem other)) {
                 continue;
             }
@@ -280,7 +326,7 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
 
     @Override
     public ItemLike getUpgradableItem() {
-        return upgradableItem;
+        return containerStack.getItem();
     }
 
     @Override
