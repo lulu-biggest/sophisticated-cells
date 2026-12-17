@@ -81,7 +81,7 @@ jobs:
           github-prerelease: false
 
           # ---- Modrinth ----
-          modrinth-id: oqdsPApp
+          modrinth-id: oqdsPApr
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
 
           retry-attempts: 2

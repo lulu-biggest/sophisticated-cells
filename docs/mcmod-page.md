@@ -283,7 +283,7 @@ MIT License，开源。本模组不包含任何第三方模组的代码或资源
 | **模组平台** | NeoForge |
 | **前置模组** | 应用能源2、精妙存储、精妙背包 |
 | **CurseForge Project ID** | `1848957` |
-| **Modrinth Project ID** | `oqdsPApp` |
+| **Modrinth Project ID** | `oqdsPApr` |
 | **CurseForge 链接** | https://www.curseforge.com/minecraft/mc-mods/sophisticated-cells |
 | **Modrinth 链接** | https://modrinth.com/mod/sophisticated-cells |
 | **图标** | 使用 `docs/icon-512.png` |

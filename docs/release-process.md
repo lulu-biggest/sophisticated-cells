@@ -107,7 +107,7 @@ git push origin v1.0.1
 
 | 平台 | ID | 位置 |
 |---|---|---|
-| Modrinth | `oqdsPApp` | `.github/workflows/build.yml` |
+| Modrinth | `oqdsPApr` | `.github/workflows/build.yml` |
 | CurseForge | `1848957` | `.github/workflows/build.yml` |
 
 依赖只声明 3 个直接依赖：AE2、精妙存储、精妙背包。

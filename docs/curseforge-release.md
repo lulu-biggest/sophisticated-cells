@@ -293,7 +293,7 @@ CurseForge 的依赖需要填**数字项目 ID**。获取方式：
 | 平台 | 项目 ID |
 |---|---|
 | GitHub Release | 仓库本身 |
-| Modrinth | `oqdsPApp` |
+| Modrinth | `oqdsPApr` |
 | CurseForge | `1848957` |
 
 ### 依赖只写 3 个
@@ -335,7 +335,7 @@ workflow 的 `dependencies` 只列 3 个直接依赖（AE2、精妙存储、精�
 | 项目 | Modrinth | CurseForge |
 |---|---|---|
 | 语言要求 | 英文或含英文翻译 | **仅英文**（标题 + 描述） |
-| 项目 ID | 字符串 `oqdsPApp` | **数字**，如 `123456` |
+| 项目 ID | 字符串 `oqdsPApr` | **数字**，如 `123456` |
 | 名称唯一性 | slug 区分即可 | **全局唯一，重名被拒** |
 | 依赖填写 | 搜索选择 | 搜索或填数字 ID |
 | 描述编辑器 | 纯 Markdown | 富文本工具栏 + Markdown |
