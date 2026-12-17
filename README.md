@@ -1,185 +1,69 @@
-# Sophisticated-Cells
+<img align="right" src="src/main/resources/icon.png" width="112" alt="精妙元件">
 
-**简体中文** | [English](README_en.md)
+# 精妙元件 · Sophisticated-Cells
 
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-green)](https://www.minecraft.net/)
-[![NeoForge](https://img.shields.io/badge/NeoForge-21.1.229+-orange)](https://neoforged.net/)
-[![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
+**简体中文** · [English](README_en.md)
 
-让 **精妙存储**（Sophisticated Storage）与 **精妙背包**（Sophisticated Backpacks）的箱子、木桶和背包，
-直接作为 **AE2 存储元件** 插进 ME 驱动器使用。
+[下载模组](https://github.com/lulu-biggest/sophisticated-cells/releases/latest) · [更新日志](CHANGELOG.md) · [反馈问题](https://github.com/lulu-biggest/sophisticated-cells/issues)
 
-不需要存储总线，不占用额外频道，容量与升级行为跟随容器本身。
+**把精妙背包、箱子或木桶直接插进 ME 驱动器，当作 AE2 存储元件使用。** 不用接存储总线，也不用为每个容器额外占用频道。
 
-> 📖 游戏内自带完整指南：悬停任意容器物品 **按住 G** 打开，或使用命令 `/sccguide`。
+挖矿回来，背包里装满了矿石和工具。想直接在终端里用这些材料，还是想腾空背包再下矿？
 
----
+| 你想做什么 | 怎么做 |
+| --- | --- |
+| 直接从终端存取 | 把背包放进 **ME 驱动器**。物品仍存在背包里，取出背包就能带走剩下的物品。 |
+| 把背包腾空 | 将 **ME IO 端口** 设为从元件导入网络，再放入背包。网络有足够的可用空间时，物品就会转入其他存储。 |
 
-## 功能概览
+## 哪些容器能用？
 
-| 功能 | 说明 |
-|---|---|
-| **容器即元件** | 箱子、木桶、限类木桶、背包直接放进 ME 驱动器 |
-| **物品存储** | 槽位与容量完全跟随容器本体 |
-| **流体存储** | 背包 + 储罐升级（箱子/木桶本体无储罐升级） |
-| **白名单** | 元件工作台内 63 个标记槽位，**无需升级卡** |
-| **AE2 升级卡** | 模糊卡、反向卡、溢出销毁卡，各限 1 张 |
-| **精妙升级** | 堆叠升级、储罐升级、无限升级 |
-| **悬浮提示** | 槽位 / 容量 / 剩余可存 / 流体 / 分区状态 / AE2 卡 |
-| **内容预览** | 按住左 Shift 显示已存物品图标与数量 |
-| **指示灯** | 与 AE2 原生元件一致的绿/蓝/橙/红四色状态 |
+- **精妙存储**：箱子、木桶、限类木桶。限类木桶适合集中存放圆石、铁锭等数量多、种类少的材料。
+- **精妙背包**：各等级背包。装上**储罐升级**后，还能通过 ME 网络存取流体。
 
----
+同一台驱动器可以混用这些容器和 AE2 原生元件。每个容器能装多少，取决于它自己的槽位、堆叠上限和升级。潜影盒和储罐方块不能作为元件使用。
 
-## 环境要求
+> 鼠标悬停在容器物品上即可查看已用槽位、剩余容量和流体量。按住 **左 Shift** 预览物品和数量，按住 **G** 打开游戏内指南，也可以输入 `/sccguide`。
 
-| 项目 | 版本 |
-|---|---|
-| Minecraft | 1.21.1 |
-| NeoForge | 21.1.229+ |
-| [应用能源2 (AE2)](https://modrinth.com/mod/ae2) | 19.2.20+ |
-| [精妙存储 (Sophisticated Storage)](https://modrinth.com/mod/sophisticated-storage) | 1.6.24+ |
-| [精妙背包 (Sophisticated Backpacks)](https://modrinth.com/mod/sophisticated-backpacks) | 3.26.23+ |
+## 给容器分配用途
 
-> **精妙核心 (Sophisticated Core)** 是「精妙存储」与「精妙背包」的必需前置，安装上述两者时会自动带入。
-> **GuideME** 是 AE2 的指南书框架，同样会随 AE2 一起安装。
+把容器放进 **AE2 元件工作台**，就能使用 63 个分区标记槽，不用先装升级卡。
 
----
+例如，想让一个木桶专收铁锭，只需在分区栏里标记铁锭。桶里原有的金锭仍能在终端看到、取出，但网络不会再往这个桶里放金锭。**白名单只限制存入**，留空时不限制种类。
+
+| 需要的效果 | 使用的升级 |
+| --- | --- |
+| 让每个槽位装得更多 | 精妙堆叠升级 |
+| 按耐久度匹配工具或装备 | AE2 模糊卡 |
+| 拒收标记的物品，接受其他物品 | AE2 反向卡 |
+| 容器满后丢弃符合分区规则的溢出物品 | AE2 溢出销毁卡。**被销毁的物品无法取回。** |
+
+三种 AE2 卡各限一张。容器作为元件时，精妙系列只有堆叠、储罐和无限升级生效。无限升级不能与其他精妙升级共用，过滤器、虚空等升级不参与网络存取。
+
+## 使用细节
+
+- **从整叠中放入单件**：元件工作台、ME 箱子和 ME IO 端口每次只接收一个容器，无需手动拆分。在 IO 端口里，每次 Shift 点击只填入第一个空输入槽。
+- **放置再挖回**：箱子、木桶和限类木桶会保留白名单、模糊模式和 AE2 升级卡。
+- **合并双箱**：只有一侧带配置时可以合并，拆开后配置仍跟着原来的箱子。两侧都有配置时不会自动合并。
 
 ## 安装
 
-1. 安装 NeoForge 21.1.229 或更高版本
-2. 把上述前置模组与 `sophisticated_cells-x.x.x.jar` 一起放入 `mods/` 目录
-3. 启动游戏
+适用于 **Minecraft 1.21.1**，需要 **NeoForge 21.1.229** 或更高的 21.1 系列版本。
 
----
+| 必需模组 | 最低版本 |
+| --- | --- |
+| [应用能源 2（AE2）](https://modrinth.com/mod/ae2) | 19.2.18 |
+| [精妙存储（Sophisticated Storage）](https://modrinth.com/mod/sophisticated-storage) | 1.6.16 |
+| [精妙背包（Sophisticated Backpacks）](https://modrinth.com/mod/sophisticated-backpacks) | 3.26.20 |
 
-## 使用
+将精妙元件的 JAR 文件和上表中的模组放入游戏实例的 `mods/` 目录。手动安装时，请一并检查 [精妙核心](https://modrinth.com/mod/sophisticated-core) 和 [GuideME](https://modrinth.com/mod/guideme) 等依赖。多人游戏需要在客户端和服务端都安装。
 
-### 作为存储元件
+<details>
+<summary>从源码构建</summary>
 
-把容器物品拖进 **ME 驱动器** 的任意空槽即可，容器内原有物品会保留。
+使用 JDK 21，在项目根目录运行 `./gradlew build`（Windows PowerShell：`.\gradlew.bat build`）。生成的 JAR 位于 `build/libs/`。运行 `runClient` 或 `runServer` 任务可启动开发环境。
 
-### 配置
+</details>
 
-把容器放进 **AE2 元件工作台**：
+## 许可与致谢
 
-- **升级区**：安装精妙升级（堆叠/储罐/无限）+ 3 个 AE2 卡槽
-- **白名单区**：63 个标记槽，手持物品点击即可标记
-
-配置完成后取出，放回驱动器生效。
-
-### 白名单行为
-
-| 状态 | 行为 |
-|---|---|
-| 未标记 | 全部可存 |
-| 已标记 | **只接受被标记的物品/流体存入** |
-
-> 白名单**只限制存入**，不影响已存物品的取出与网络显示——与 AE2 原生分区语义一致。
-
----
-
-## 从源码构建
-
-需要 **JDK 21**。依赖自动从 Maven Central 与 Modrinth Maven 拉取，无需手动下载。
-
-```bash
-git clone https://github.com/lulu-biggest/sophisticated-cells.git
-cd sophisticated-cells
-./gradlew build          # Windows: gradlew.bat build
-```
-
-产物：`build/libs/sophisticated_cells-<version>.jar`
-
-> 依赖版本在 `build.gradle` 中以 **Modrinth 版本 ID** 固定（如 `maven.modrinth:sophisticated-core:rgBL8ySN`）。
-> 升级依赖时，可到 [Modrinth API](https://api.modrinth.com/v2/project/sophisticated-core/version?game_versions=%5B%221.21.1%22%5D)
-> 查询新版 `id` 后替换。AE2 走 Maven Central，直接用版本号。
-
-### 开发环境运行
-
-```bash
-./gradlew runClient      # 启动开发客户端
-./gradlew runServer      # 启动开发服务端
-```
-
----
-
-## 项目结构
-
-```
-src/main/java/com/sophisticatedcells/
-├── SophisticatedCells.java          # 模组入口
-├── SophisticatedCellHandler.java    # AE2 元件注册
-├── CellSummaryTicker.java           # 悬浮汇总定时刷新
-├── cell/
-│   └── SophisticatedStorageCell.java  # 元件核心实现（存取/白名单/卡/状态灯）
-├── client/
-│   ├── CellTooltipHandler.java      # 悬浮提示
-│   └── ClientRegistryAccess.java
-├── guide/                            # 指南书命令与打开逻辑
-├── mixin/                            # 5 个 Mixin
-├── upgrade/
-│   ├── SophisticatedCellWorkbenchItem.java  # 工作台适配
-│   └── SophisticatedUpgradeInventory.java   # 复合升级仓库
-└── util/
-    ├── CellWrapperHelper.java        # 容器 → 精妙包装器
-    └── CellSummaryHelper.java        # 内容汇总读写
-
-src/main/resources/assets/sophisticated_cells/
-├── guideme_guides/guide.json         # 指南声明
-└── guides/sophisticated_cells/guide/*.md  # 指南页面
-```
-
-### 实现要点
-
-本模组需要绕过精妙与 AE2 的若干限制，关键点：
-
-| 问题 | 解法 |
-|---|---|
-| AE2 的 `StorageCells` 不调用 `isCell` 就直接取库存 | `getCellInventory` 内自查，避免抢占其它模组元件 |
-| 物品态 `StackStorageWrapper` 拒绝非潜影盒容器 | Mixin `isAllowedInStorage` |
-| 包装器 `getStorageType()` 恒返回 `irrelevant`，数量限制失效 | 按方块还原真实类型并自行校验 |
-| 限类木桶基础堆叠倍率在物品态丢失 | 从 `IStorageBlock` 读取 |
-| 工作台只认 AE2 升级卡 | Mixin `Upgrades.isUpgradeCardItem` |
-| `Upgrades.getMaxInstallable` 对未注册组合返回 0 | 启动时注册「容器 × 三张卡」关联 |
-| 悬浮提示读不到服务端容器内容 | 服务端写入 `CUSTOM_DATA` 汇总，客户端读取 |
-| 未打包箱子不显示内容预览 | Mixin `WoodStorageBlockItem` 去掉 packed 限制 |
-
----
-
-## 已知限制
-
-1. **储罐升级仅背包可用** —— 精妙本体中箱子/木桶没有该升级，故不能存流体
-2. **过滤器/虚空等升级在元件模式下不生效** —— 有意设计，避免 AE 网络中物品被静默销毁
-3. **无限升级是独占的** —— 精妙本体规则，容器内有其它升级时无法装入
-4. **AE2 卡在内容预览中不显示为图标** —— 精妙的内容预览只绘制自己的升级，AE2 卡在悬浮提示文本中列出
-5. **双箱合并**：箱桶放置再挖回会保留 AE2 配置。两个已有配置的箱子不会自动合并，以免覆盖分区或升级卡。
-
----
-
-## 许可证
-
-本项目采用 [MIT 许可证](LICENSE)。
-
-本模组**不包含**任何第三方模组的代码或资源，构建时通过 Maven 从公开仓库获取依赖。
-「Sophisticated Storage」「Sophisticated Backpacks」「Applied Energistics 2」「GuideME」
-的版权归各自作者所有。
-
----
-
-## 更新日志
-
-见 [CHANGELOG.md](CHANGELOG.md)（中英双语）。
-
-## 发布流程
-
-见 [docs/release-process.md](docs/release-process.md)。
-
----
-
-## 致谢
-
-- **P3pp3rF1y** —— Sophisticated Storage / Backpacks / Core
-- **Applied Energistics 2 团队** —— AE2 及其存储元件 API
-- **GuideME** —— 游戏内指南书框架
+本项目采用 [MIT 许可证](LICENSE)。感谢 P3pp3rF1y 开发的精妙系列模组、应用能源 2 团队提供的存储元件 API，以及 GuideME 提供的游戏内指南框架。
