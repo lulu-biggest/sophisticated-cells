@@ -7,6 +7,30 @@
 
 ---
 
+## [1.0.4] - 2026-12-23
+
+### 变更 / Changed
+
+- **指南优化**：重写中英文游戏指南，共 8 章。将鼠标移到精妙容器上，按住 **G** 就能从首页开始阅读。新增用箱子搭建第一套 ME 存储、迁移已有仓库、用 IO 端口卸货等实用示例，以及完整的面板图鉴。
+
+  **Guide improvements:** The eight-chapter in-game guide has been rewritten in English and Chinese. Hover over a Sophisticated container and hold **G** to open the first page. Learn how to use a chest as your first storage cell, migrate an existing storage room, unload a backpack with an IO Port, and identify every panel.
+
+- **材质更新**：ME 驱动器和 ME 箱子现在会显示 42 款精妙容器专属面板。看两侧包边辨认材质，看中间图案区分箱子、木桶和背包。限类木桶的刻度表示槽位数，左下角保留 AE2 状态灯。
+
+  **Texture update:** ME Drives and ME Chests now display 42 distinct panels for Sophisticated containers. The trim shows the material tier, the center identifies the container, and the marks on limited barrels indicate their slot count. The AE2 status light remains visible at the lower left.
+
+- **溢出销毁卡**：没有空物品槽时，即使未设置分区，送来的新种类物品也会被销毁。白名单或黑名单拒收的物品不会被销毁。**销毁后无法取回，建议更新前检查装有此卡的容器。**
+
+  **Overflow Destruction Card:** When no item slots are free, incoming items of a new type are now destroyed even if the partition list is empty. Items rejected by a whitelist or blacklist are not destroyed. **Destruction is permanent. Check containers fitted with this card before updating.**
+
+### 修复 / Fixed
+
+- **ME 驱动器**：修复整叠箱子和木桶必须手动拆分才能放入的问题。左键、右键、数字键或 Shift 点击每次放入一个。Shift 点击会跳过已占用的槽位，驱动器满时物品留在原处。
+
+  **ME Drive:** Stacked chests and barrels no longer need to be split by hand. Left-click, right-click, a hotbar key, or Shift-click to insert one at a time. Shift-click skips occupied slots and leaves the stack untouched if the drive is full.
+
+---
+
 ## [1.0.3] - 2026-12-17
 
 ### 修复 / Fixed
@@ -204,5 +228,6 @@
 
 ---
 
+[1.0.4]: https://github.com/lulu-biggest/sophisticated-cells/releases/tag/v1.0.4
 [1.0.3]: https://github.com/lulu-biggest/sophisticated-cells/releases/tag/v1.0.3
 [1.0.0]: https://github.com/lulu-biggest/sophisticated-cells/releases/tag/v1.0.0

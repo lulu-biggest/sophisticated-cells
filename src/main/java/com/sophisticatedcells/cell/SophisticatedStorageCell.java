@@ -181,36 +181,28 @@ public class SophisticatedStorageCell implements StorageCell {
         if (!partitionList.matchesFilter(what, partitionMode)) {
             return 0;
         }
-        // 只有未分区的溢出销毁卡才需要在写入前检查同类物品。
-        boolean checkNewType = cards.voiding() && partitionList.isEmpty();
-        boolean alreadyStored = checkNewType && containsKey(what);
-
+        boolean voidOverflow = cards.voiding();
         long inserted;
         if (what instanceof AEItemKey itemKey) {
             inserted = insertItems(itemKey, amount, mode);
         } else if (what instanceof AEFluidKey fluidKey) {
+            // 保留流体原有的保护：未分区且没有空物品槽时，不销毁新流体的溢出部分。
+            boolean newFluid = voidOverflow && partitionList.isEmpty() && !containsFluid(fluidKey);
             inserted = insertFluid(fluidKey, amount, mode);
+            if (newFluid && inserted < amount && !hasFreeItemSlot()) {
+                voidOverflow = false;
+            }
         } else {
             return 0;
         }
         onTransfer(inserted, mode);
 
-        // 溢出销毁卡：装不下的部分直接销毁，并视作全部插入成功。
-        // 与 AE2 一致——SIMULATE 也必须返回 amount，否则上层会认为存不下而不来做插入。
-        // 唯一的例外（对齐 AE2 的 !isPreformatted() 分支）：
-        //   白名单为空 + 没有空槽 + 该类型尚未存储 → 不销毁，返回实际插入量。
-        // 只要配置了白名单，被标记的物品即使挤不进去也一律销毁。
-        if (cards.voiding() && inserted < amount) {
-            if (checkNewType && !alreadyStored && !hasFreeSlotForNewType()) {
-                return inserted;
-            }
-            return amount;
-        }
-        return inserted;
+        // 通过分区检查的物品一律先存再销毁溢出，没空槽的新种类也一样。
+        // 模拟和实际写入都要向 AE2 报告已接收的总数，库存只记录真正存入的部分。
+        return voidOverflow ? amount : inserted;
     }
 
-    /** 是否还有空槽位可以接纳一个新类型。 */
-    private boolean hasFreeSlotForNewType() {
+    private boolean hasFreeItemSlot() {
         InventoryHandler inv = wrapper().getInventoryHandler();
         for (int slot = 0; slot < inv.getSlots(); slot++) {
             if (inv.getStackInSlot(slot).isEmpty()) {
@@ -251,31 +243,19 @@ public class SophisticatedStorageCell implements StorageCell {
         cachedFuzzyMode = mode;
     }
 
-    /** 容器里是否已存有该 key（用于溢出销毁的「新类型」判断）。 */
-    private boolean containsKey(AEKey key) {
+    private boolean containsFluid(AEFluidKey key) {
         if (hasNoStorage()) {
             return false;
         }
-        IStorageWrapper w = wrapper();
-        InventoryHandler inv = w.getInventoryHandler();
-        if (key instanceof AEItemKey itemKey) {
-            for (int slot = 0; slot < inv.getSlots(); slot++) {
-                ItemStack s = inv.getStackInSlot(slot);
-                if (!s.isEmpty() && itemKey.matches(s)) {
-                    return true;
-                }
-            }
+        var handler = wrapper().getFluidHandler();
+        if (handler.isEmpty()) {
             return false;
         }
-        if (key instanceof AEFluidKey fluidKey) {
-            var fh = w.getFluidHandler();
-            if (fh.isPresent()) {
-                for (int tank = 0; tank < fh.get().getTanks(); tank++) {
-                    var fs = fh.get().getFluidInTank(tank);
-                    if (!fs.isEmpty() && fluidKey.matches(fs)) {
-                        return true;
-                    }
-                }
+        var tanks = handler.get();
+        for (int tank = 0; tank < tanks.getTanks(); tank++) {
+            var fluid = tanks.getFluidInTank(tank);
+            if (!fluid.isEmpty() && key.matches(fluid)) {
+                return true;
             }
         }
         return false;

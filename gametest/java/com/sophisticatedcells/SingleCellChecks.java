@@ -5,11 +5,15 @@ import appeng.api.config.FuzzyMode;
 import appeng.api.ids.AEComponents;
 import appeng.api.inventories.ISegmentedInventory;
 import appeng.api.inventories.InternalInventory;
+import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
 import appeng.api.storage.StorageCells;
 import appeng.api.storage.cells.CellState;
+import appeng.api.storage.cells.StorageCell;
 import appeng.blockentity.misc.CellWorkbenchBlockEntity;
+import appeng.blockentity.storage.DriveBlockEntity;
 import appeng.blockentity.storage.IOPortBlockEntity;
 import appeng.blockentity.storage.MEChestBlockEntity;
 import appeng.core.definitions.AEBlocks;
@@ -17,6 +21,7 @@ import appeng.core.definitions.AEItems;
 import appeng.menu.AEBaseMenu;
 import appeng.menu.SlotSemantics;
 import appeng.menu.implementations.CellWorkbenchMenu;
+import appeng.menu.implementations.DriveMenu;
 import appeng.menu.implementations.IOPortMenu;
 import appeng.menu.implementations.MEChestMenu;
 import com.sophisticatedcells.upgrade.SophisticatedCellWorkbenchItem;
@@ -36,6 +41,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.p3pp3rf1y.sophisticatedstorage.item.ChestBlockItem;
@@ -54,16 +60,21 @@ public class SingleCellChecks {
         return stack;
     }
 
+    private static Slot firstHotbarSlot(AEBaseMenu menu) {
+        return menu.slots.stream().filter(s -> menu.isPlayerSideSlot(s) && s.getContainerSlot() == 0)
+                .findFirst().orElseThrow();
+    }
+
     private static void checkMenu(Player player, AEBaseMenu menu, Slot slot, InternalInventory cells, int index) {
         String device = menu.getClass().getSimpleName();
         var inventory = player.getInventory();
-        var playerSlot = menu.slots.stream().filter(s -> menu.isPlayerSideSlot(s) && s.getContainerSlot() == 0)
-                .findFirst().orElseThrow();
+        var playerSlot = firstHotbarSlot(menu);
         var inputs = menu.getSlots(menu instanceof IOPortMenu ? SlotSemantics.MACHINE_INPUT : SlotSemantics.STORAGE_CELL);
-        check(inputs.size() == (menu instanceof IOPortMenu ? 6 : 1), device + " 输入槽数量");
+        int expectedSlots = menu instanceof DriveMenu ? 10 : menu instanceof IOPortMenu ? 6 : 1;
+        check(inputs.size() == expectedSlots, device + " 输入槽数量");
         int slotLimit = slot.getMaxStackSize();
         int invLimit = cells.getSlotLimit(index);
-        check(invLimit == 64, device + " 空槽上限");
+        check(invLimit == (menu instanceof DriveMenu ? 1 : 64), device + " 空槽上限");
         for (String id : new String[]{"diamond_chest", "diamond_barrel", "limited_diamond_barrel_1"}) {
             for (int count : new int[]{2, 64}) {
                 var stack = storage(id, count);
@@ -146,6 +157,35 @@ public class SingleCellChecks {
         System.out.println("SC_CHECK PASS " + device);
     }
 
+    private static void drive(Player player, DriveBlockEntity drive) {
+        var menu = new DriveMenu(4, player.getInventory(), drive);
+        var cells = drive.getInternalInventory();
+        var slots = menu.getSlots(SlotSemantics.STORAGE_CELL);
+        checkMenu(player, menu, slots.getFirst(), cells, 0);
+
+        // 混装时跳过已有的 AE2 元件，模拟与实际插入均只接受一件。
+        var handler = drive.getExposedItemHandler(drive.getTop());
+        var nativeCell = AEItems.ITEM_CELL_1K.stack();
+        check(handler.insertItem(0, nativeCell.copy(), false).isEmpty(), "驱动器无法装入原生元件");
+        var boxes = storage("chest", 64);
+        check(ItemStack.matches(handler.insertItem(0, boxes, false), boxes)
+                && ItemStack.matches(slots.getFirst().getItem(), nativeCell), "整叠覆盖了原生元件");
+        check(handler.insertItem(1, boxes, true).getCount() == 63 && !slots.get(1).hasItem(), "驱动器对外模拟");
+        check(handler.insertItem(1, boxes, false).getCount() == 63 && boxes.getCount() == 64
+                && slots.get(1).getItem().getCount() == 1, "驱动器对外拆分");
+        var source = firstHotbarSlot(menu);
+        source.set(boxes.copy());
+        menu.clicked(source.index, 0, ClickType.QUICK_MOVE, player);
+        check(ItemStack.matches(slots.getFirst().getItem(), nativeCell)
+                && ItemStack.matches(slots.get(1).getItem(), storage("chest", 1))
+                && ItemStack.matches(slots.get(2).getItem(), storage("chest", 1))
+                && ItemStack.matches(source.getItem(), storage("chest", 63)), "驱动器混装快移");
+        source.set(ItemStack.EMPTY);
+        handler.extractItem(2, 1, false);
+        handler.extractItem(1, 1, false);
+        handler.extractItem(0, 1, false);
+    }
+
     private static void workbench(Player player, CellWorkbenchBlockEntity bench) {
         var menu = new CellWorkbenchMenu(1, player.getInventory(), bench);
         var cells = bench.getSubInventory(ISegmentedInventory.CELLS);
@@ -205,6 +245,11 @@ public class SingleCellChecks {
         System.out.println("SC_CHECK PASS card conservation and cached guards");
     }
 
+    private static void checkOverflow(StorageCell cell, AEKey key, long amount, long accepted, String reason) {
+        check(cell.insert(key, amount, Actionable.SIMULATE, null) == accepted, reason + "（模拟）");
+        check(cell.insert(key, amount, Actionable.MODULATE, null) == accepted, reason + "（实际）");
+    }
+
     @GameTest(template = "village/plains/houses/plains_small_house_1", batch = "cell_io")
     public static void cellTransfers(GameTestHelper h) {
         var iron = AEItemKey.of(Items.IRON_INGOT);
@@ -244,20 +289,30 @@ public class SingleCellChecks {
         check(cell.getStatus() == CellState.FULL, "满箱状态灯");
         check(cell.extract(iron, 1, Actionable.MODULATE, null) == 1
                 && cell.getStatus() == CellState.TYPES_FULL, "类型满状态灯");
-        check(cell.insert(iron, 1, Actionable.MODULATE, null) == 1, "补满非空槽");
+        checkOverflow(cell, gold, 7, 0, "无卡时吞掉了新种类");
 
         var work = new SophisticatedCellWorkbenchItem(box);
         var upgrades = work.getUpgrades(box);
         check(upgrades.insertItem(0, AEItems.VOID_CARD.stack(), false).isEmpty(), "安装溢出销毁卡");
-        check(cell.insert(iron, 7, Actionable.SIMULATE, null) == 7
-                && cell.insert(gold, 7, Actionable.SIMULATE, null) == 0, "未分区的满箱销毁规则");
+        // 每格都有铁锭，尚能放一个铁锭，但没有空格放金锭。
+        int beforeVoid = saves[0];
+        checkOverflow(cell, gold, 7, 7, "未分区且无空槽时未销毁新种类");
+        checkOverflow(cell, AEFluidKey.of(Fluids.WATER), 1000, 0, "满槽箱子吞掉了新流体");
+        check(cell.extract(gold, 7, Actionable.SIMULATE, null) == 0 && saves[0] == beforeVoid
+                && cell.getStatus() == CellState.TYPES_FULL, "纯销毁改动了库存");
+        check(cell.insert(iron, 7, Actionable.SIMULATE, null) == 7 && cell.getStatus() == CellState.TYPES_FULL
+                && cell.insert(iron, 7, Actionable.MODULATE, null) == 7 && cell.getStatus() == CellState.FULL,
+                "未先填满最后一格再销毁溢出部分");
+        checkOverflow(cell, gold, 7, 7, "未分区且全满时未销毁新种类");
         var config = work.getConfigInventory(box);
         config.setStack(0, new GenericStack(gold, 1));
-        check(cell.insert(iron, 7, Actionable.SIMULATE, null) == 0
-                && cell.insert(gold, 7, Actionable.SIMULATE, null) == 7, "白名单变化未生效");
+        checkOverflow(cell, iron, 7, 0, "销毁了白名单拒收的已有种类");
+        checkOverflow(cell, AEItemKey.of(Items.DIAMOND), 7, 0, "销毁了白名单拒收的新种类");
+        checkOverflow(cell, gold, 7, 7, "未销毁白名单允许的新种类");
         check(upgrades.insertItem(1, AEItems.INVERTER_CARD.stack(), false).isEmpty(), "安装反向卡");
-        check(cell.insert(iron, 7, Actionable.SIMULATE, null) == 7
-                && cell.insert(gold, 7, Actionable.SIMULATE, null) == 0, "反向卡未生效");
+        checkOverflow(cell, iron, 7, 7, "未销毁黑名单允许的已有种类");
+        checkOverflow(cell, gold, 7, 0, "销毁了黑名单拒收的新种类");
+        System.out.println("SC_CHECK PASS item overflow, partitions and fluid guard");
         check(upgrades.insertItem(2, AEItems.FUZZY_CARD.stack(), false).isEmpty(), "安装模糊卡");
         work.setFuzzyMode(box, FuzzyMode.PERCENT_75);
         check(CellCards.read(box).equals(new CellCards(true, true, true)), "升级卡读取");
@@ -277,6 +332,8 @@ public class SingleCellChecks {
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         var pos = new BlockPos(2, 2, 2);
         try {
+            h.setBlock(pos, AEBlocks.DRIVE.block());
+            drive(player, (DriveBlockEntity) h.getBlockEntity(pos));
             h.setBlock(pos, AEBlocks.ME_CHEST.block());
             var chest = (MEChestBlockEntity) h.getBlockEntity(pos);
             var menu = new MEChestMenu(2, player.getInventory(), chest);

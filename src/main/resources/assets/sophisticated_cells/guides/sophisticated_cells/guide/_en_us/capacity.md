@@ -1,111 +1,35 @@
 ---
 navigation:
-  title: Storage Capacity
-  position: 20
+  title: Capacity and lights
+  icon: sophisticatedstorage:limited_barrel_1
+  position: 50
 ---
 
-# How capacity is calculated
+# Why won't it fit if there is space left?
 
-```
-per-slot limit = 64 x base stack multiplier x stack upgrade multiplier
-total capacity = slot count x per-slot limit
-```
+Put 64 iron ingots into a basic Limited Barrel I. The tooltip says 1,984 more items can fit. Why won't it take even one gold ingot?
 
-## Where the two multipliers come from
+<ItemGrid>
+  <ItemIcon id="sophisticatedstorage:limited_barrel_1" />
+  <ItemIcon id="minecraft:iron_ingot" />
+  <ItemIcon id="minecraft:gold_ingot" />
+</ItemGrid>
 
-**Base stack multiplier**
+* Slots: 1/1
+* Capacity: 64/2048
+* Remaining: 1984
 
-Only **limited barrels** have one; every other container is 1x.
+**The only slot already holds iron.** The remaining room is in that same slot, so it can only take more iron. To store gold, free up a whole slot or choose a barrel with at least two slots.
 
-A limited barrel's multiplier depends on **both tier and material** (higher tiers have more
-slots but a lower multiplier, keeping total capacity roughly similar):
+**Slots** counts occupied slots; **Capacity** counts individual items. One item type can occupy several slots. **Remaining** adds up unused space across all slots, not how many items of any particular type will fit.
 
-| Tier | Slots | Wood | Copper | Iron | Gold | Diamond | Netherite |
-|---|:---:|---|---|---|---|---|---|
-| I | 1 | 32x | 53x | 64x | 96x | 128x | 160x |
-| II | 2 | 16x | 27x | 32x | 48x | 64x | 80x |
-| III | 3 | 10x | 17x | 20x | 30x | 40x | 50x |
-| IV | 4 | 8x | 13x | 16x | 24x | 32x | 40x |
+## Read the light at the lower left of the panel
 
-> These are Sophisticated's default config values. Server admins can change them in
-> Sophisticated Storage's config file.
+* **Green:** Empty. Containers with an Infinity Upgrade also show green even when holding items.
+* **Blue:** In use, with a free item slot or room in a backpack tank.
+* **Orange:** No empty slots, but some stacks can still grow. The iron barrel above shows orange.
+* **Red:** Full. Take some items out or increase capacity.
 
-**Stack upgrade multiplier**
+A backpack can show blue with no free item slots if there is room in a tank. Fluid space cannot hold items. If an empty item slot is available, check the [partition and Inverter Card](partition.md).
 
-Determined by the **stack upgrades** installed in the container. Different tiers give different
-multipliers, and **multiple upgrades multiply together**.
-
-**Chests / barrels** use Sophisticated Storage stack upgrades:
-
-| Stack upgrade | Multiplier |
-|---|---|
-| Stack Upgrade T1 | 2x |
-| Stack Upgrade T1 Plus | 3x |
-| Stack Upgrade T2 | 4x |
-| Stack Upgrade T3 | 8x |
-| Stack Upgrade T4 | 16x |
-| Stack Upgrade T5 | 32x |
-| Stack Upgrade Omega | unlimited |
-
-**Backpacks** use Sophisticated Backpacks stack upgrades:
-
-| Stack upgrade | Multiplier |
-|---|---|
-| Stack Upgrade Starter | 2x |
-| Stack Upgrade T1 | 2x |
-| Stack Upgrade T2 | 4x |
-| Stack Upgrade T3 | 8x |
-| Stack Upgrade T4 | 16x |
-| Stack Upgrade Omega | unlimited |
-
-For example, one 2x plus one 4x gives a total of 2 x 4 = 8x.
-
-> The tables above are the built-in multipliers of the Sophisticated upgrade items
-> (hard-coded, not configurable).
-> This mod's capacity calculation **follows Sophisticated exactly**, so the real capacity always
-> matches what the game shows.
-> The `Omega` tier uses a 32-bit integer maximum, which effectively means "unlimited per slot".
-
-# Slot (type) limit
-
-Equal to the container's own **item slot count**.
-
-| Container | Slots |
-|---|---|
-| Barrel, basic chest | 27 |
-| Iron chest | 54 |
-| Gold chest | 81 |
-| Diamond chest | 108 |
-| Limited barrel I ~ IV | 1 / 2 / 3 / 4 |
-| Backpack | depends on backpack tier |
-
-# An example
-
-**Limited oak barrel IV**
-
-* slots: 4
-* base stack multiplier: 8
-* no stack upgrade installed
-
-```
-per-slot limit = 64 x 8 x 1 = 512
-total capacity = 4 x 512 = 2048
-```
-
-With a 4x stack upgrade installed:
-
-```
-per-slot limit = 64 x 8 x 4 = 2048
-total capacity = 4 x 2048 = 8192
-```
-
-# Types vs. capacity
-
-These are two different limits:
-
-| Limit | Meaning | When it is reached |
-|---|---|---|
-| **Slots (types)** | How many **different kinds** of items fit | New types are rejected, but existing types keep stacking |
-| **Capacity (count)** | How many items **in total** fit | Nothing can be stored at all |
-
-The drive LED distinguishes the two — see [Interface](display.md).
+[Home](index.md) · Next: [Panel guide](display.md)

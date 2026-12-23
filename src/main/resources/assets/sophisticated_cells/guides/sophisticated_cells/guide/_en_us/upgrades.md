@@ -1,103 +1,49 @@
 ---
 navigation:
-  title: Upgrades
-  position: 30
+  title: Upgrades and fluids
+  icon: sophisticatedbackpacks:tank_upgrade
+  position: 40
 ---
 
-Sophisticated upgrades can be installed in **the container's own interface** or in an
-**AE2 Cell Workbench**.
+# More items or more variety?
 
-> Backpack items can be opened with right-click; chests and barrels must be placed in the world
-> first before their interface can be opened.
-
-> **Note**: AE2's three upgrade cards (**Fuzzy Card, Inverter Card, Overflow Destruction Card**)
-> can only be installed or removed in an **AE2 Cell Workbench**.
-
-# Available Sophisticated upgrades
-
-When the container is used as a storage cell, **only these three kinds of upgrades take effect**:
-
-| Upgrade | Effect |
-|---|---|
-| **Stack Upgrade** | Raises the per-slot limit, directly increasing total capacity |
-| **Tank Upgrade** | Lets a backpack store fluids (backpacks only) |
-| **Infinity Upgrade** | Makes the container's stored items unlimited |
+If cobblestone fills your chest too quickly, add a **Stack Upgrade**. If a handful of each part takes up every slot, choose a **container with more slots**.
 
 <ItemGrid>
-  <ItemIcon id="sophisticatedstorage:stack_upgrade_tier_4" />
+  <ItemIcon id="sophisticatedstorage:stack_upgrade_tier_2" />
   <ItemIcon id="sophisticatedbackpacks:tank_upgrade" />
   <ItemIcon id="sophisticatedstorage:infinity_upgrade" />
 </ItemGrid>
 
-## Install limits
+## Stack Upgrades: more items per slot
 
-Upgrade install limits **match Sophisticated exactly**. Each stack upgrade has its own cap,
-and anything beyond it is rejected.
+Start with a chest that holds 64 cobblestone per slot. A 4x upgrade raises that to 256. Add a 2x upgrade and the multipliers combine to give 512 per slot. The number of slots stays the same.
 
-## Chest and backpack upgrades are not interchangeable
+Limited barrels have a built-in multiplier. Here is a wooden Limited Barrel IV with default settings:
 
-Sophisticated Storage and Sophisticated Backpacks each have their own upgrade items:
+| Setup | Per slot | All 4 slots |
+| --- | --- | --- |
+| Built-in 8x | 512 | 2,048 |
+| Add a 4x upgrade | 2,048 | 8,192 |
 
-* **Chests / barrels** -> only Sophisticated Storage upgrades
-* **Backpacks** -> only Sophisticated Backpacks upgrades
+Servers can change base capacities and upgrade limits. Compare the actual slot and capacity values in each container's tooltip.
 
-They look similar but **cannot be mixed**.
+## Tank Upgrade: store fluids in a backpack
 
-# Infinity Upgrade
+Install a Tank Upgrade in a Sophisticated Backpack. Check that the tooltip now shows fluid slots and capacity. Put it back in the drive to access the fluid from your ME network. One bucket is 1,000 mB.
 
-Sophisticated has two infinity upgrades; **they behave identically as a storage cell**.
+Only backpacks support fluid storage. If the backpack has a whitelist, remember to mark the fluid as well.
 
-<ItemGrid>
-  <ItemIcon id="sophisticatedstorage:infinity_upgrade" />
-  <ItemIcon id="sophisticatedstorage:survival_infinity_upgrade" />
-</ItemGrid>
+## Infinity Upgrade: withdraw items repeatedly
 
-| Item | English name | Difference |
-|---|---|---|
-| **Infinity Upgrade** | Infinity Upgrade (Admin) | Only admins can set infinite items and break the container |
-| **Survival Infinity Upgrade** | Survival Infinity Upgrade | Any player can set infinite items and break the container |
+You can keep withdrawing items from infinite slots. Sending more of the same item to such a slot does not build up a separate stockpile. The Infinity Upgrade cannot be combined with other Sophisticated upgrades.
 
-Their **storage behavior in cell mode is exactly the same**; only who can operate them differs.
+> **A Stack Upgrade Ω is not an Infinity Upgrade.** The former gives you a very large capacity, but taking items out still reduces the stored amount.
 
-## Effect
+## Where to install upgrades
 
-* **stored item counts become unlimited**, and can be extracted without limit
-* inserting **more of the same item** is absorbed directly, **without taking a new slot**
+Use the container's own interface or the Cell Workbench. Chests and barrels take Sophisticated Storage upgrades; backpacks take Sophisticated Backpacks upgrades. If the workbench does not show all upgrade slots, use the container's own interface.
 
-## Exclusivity
+Only Stack, Tank and Infinity upgrades affect cell operation. To restrict what the network inserts, use a [partition in the Cell Workbench](partition.md) instead of relying on Filter or Void upgrades.
 
-**The Infinity Upgrade is exclusive**: if the container already has any other upgrade
-(stack, tank, etc.), the Infinity Upgrade cannot be installed.
-
-This is a Sophisticated rule. If it will not go in, remove the other upgrades first.
-
-# Upgrades that do nothing
-
-The following upgrades are ignored while the container is used as a **storage cell**:
-
-* Filter
-* Void
-* Compacting
-* Smelting / Smoking / Blasting
-* Magnet / Pickup
-* Feeding / Alchemy
-* other behavior upgrades
-
-**Why?**
-
-A cell only keeps the "capacity" and "fluid" effects. Upgrades like Filter and Void change where
-items go; if they silently took effect on an AE network, items could easily be destroyed or
-vanish without warning.
-
-> Note: these upgrades are **not broken** — when the container is placed in the world as a
-> **block** and you open its interface, they work normally. They simply do not participate while
-> the container is a cell.
-
-# What the upgrade area looks like
-
-In the Cell Workbench, a container's upgrade area contains:
-
-* Sophisticated upgrade slots (count depends on the container)
-* **3 extra AE2 card slots** (see [Partition list & AE2 cards](partition.md))
-
-Every available upgrade slot is shown; just drag items in.
+[Home](index.md) · Next: [Capacity and lights](capacity.md)

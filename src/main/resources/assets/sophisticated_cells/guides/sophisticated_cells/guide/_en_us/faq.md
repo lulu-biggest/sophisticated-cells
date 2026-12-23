@@ -1,122 +1,35 @@
 ---
 navigation:
-  title: FAQ
-  position: 60
+  title: Moving and double chests
+  icon: sophisticatedstorage:packing_tape
+  position: 70
 ---
 
-# Will I lose the items already in the container?
+# Take your configured chest to a new base
 
-**No.** Container contents always live in the container itself, regardless of whether it is used as
-a cell. Put it in a drive, take it out, put it back — the items are still there.
+Remove the chest from the drive and put it in another drive at the new base. Its remaining items, partition and upgrades travel with it.
 
-# Why can't a chest take a Tank Upgrade?
+## Placing and breaking containers
 
-In Sophisticated itself, **the Tank Upgrade is a backpack-only** upgrade item.
-Chests and barrels have no equivalent, so they cannot store fluids.
+<ItemGrid>
+  <ItemIcon id="sophisticatedstorage:packing_tape" />
+  <ItemIcon id="sophisticatedstorage:diamond_chest" />
+</ItemGrid>
 
-If you want fluid storage, use a **backpack**.
+Chests, barrels and limited barrels keep their AE2 partitions, fuzzy settings and cards when placed and picked up. To move the contents of a placed block too, use **Packing Tape** before breaking it.
 
-# Why can't I install the Infinity Upgrade?
+## Will two chests merge?
 
-**The Infinity Upgrade is exclusive.**
+Suppose the left chest accepts only iron ingots and the right chest has no AE2 settings. They can form a double chest if they meet the normal Sophisticated Storage requirements.
 
-If the container already has any other upgrade (stack, tank, etc.), the Infinity Upgrade cannot be
-installed. The game reports "any upgrade already exists" or "no upgrade can be added".
+* **Separate the halves:** The whitelist stays on the original left chest. The other half does not get a copy.
+* **Pack the pair:** The packed double chest keeps a single set of settings and fits in one drive slot.
+* **Configure both:** If both chests have AE2 settings, they stay separate, even if both whitelist only iron ingots.
 
-Fix: remove the other upgrades from the container first.
+## Why won't an empty chest stack with a new one?
 
-# I marked items in the partition list, why do other items still show on the network?
+Check the tooltip for a partition or AE2 cards. Also check Sophisticated upgrades, locks and packing. **Emptying a chest does not erase its settings.** Only identical items with matching data can stack.
 
-**The partition list only restricts insertion; it does not restrict extraction or visibility.**
+> Hover over a supported container and hold **Left Shift** to preview contents, or hold <KeyBind id="key.guideme.guide" /> to read the guide. You can also type `/sccguide` to open the first page.
 
-Items that were stored before you marked the list, even if they are not on it:
-
-* still show up on the ME network
-* can still be extracted normally
-* simply cannot be **inserted** any more
-
-This matches the partition behavior of native AE2 storage cells.
-
-# The Fuzzy Card seems to do nothing
-
-Fuzzy matching works **by durability percentage**:
-
-* for items **without durability** (stone, iron ingots, etc.) fuzzy and precise give identical results
-* it only makes a difference for items **with durability** (tools, weapons, armor)
-* **fluids are completely unaffected by the Fuzzy Card**
-
-If everything you marked is a plain item, the Fuzzy Card genuinely makes no visible difference.
-That is expected.
-
-# Why don't Filter/Void upgrades work while it's a cell?
-
-This is **intentional**.
-
-Cell mode keeps only the "capacity" and "fluid" effects. Upgrades like Filter and Void change where
-items go; if they silently took effect on an AE network, items would easily be destroyed or vanish
-without warning.
-
-> These upgrades are not broken. When you place the container **back in the world as a block** and
-> open its interface, Filter, Void and the rest still work normally.
-
-# The LED is blue — is that normal?
-
-**Yes.**
-
-AE2's native color convention is:
-
-* green = empty container
-* blue = has contents but not full
-* orange = types are full
-* red = completely full
-
-Blue means healthy and running, not an error.
-
-# With the Infinity Upgrade installed, why is the LED always green?
-
-The Infinity Upgrade makes storage unlimited, so the container is never truly "full".
-The LED stays green by design.
-
-# Can I use several containers at once?
-
-Yes.
-
-* one drive can hold multiple containers
-* they can be mixed with native AE2 cells
-* each container's capacity, partition list and upgrades are independent
-
-# Is this better than a Storage Bus?
-
-Yes, mainly in two ways:
-
-1. **Fewer devices**: no Storage Bus, and no extra channel
-2. **Better performance**: a Storage Bus calls the container's full logic slot by slot on every
-   transfer (including all upgrade checks), while as a cell it only does basic slot reads and writes
-
-The more upgrades the container has, the bigger the performance gap.
-
-# Will configuration be lost when I take the container out?
-
-**No.**
-
-* upgrades, partition list and AE2 cards are stored on the container item itself
-* move it to another drive, put it in a backpack, put it back — configuration is still there
-
-# Is configuration lost if I place the container in the world and break it again?
-
-**Chests, barrels, and limited barrels keep their AE2 partition, fuzzy mode, and cards.**
-
-Two configured chests stay separate. If only one has settings, the pair can merge normally.
-Splitting the pair leaves the settings on the original chest. Packing both halves together keeps one copy.
-
-# Can I Shift-click a stack of chests into the IO Port?
-
-Yes. Each Shift-click moves one chest to the first free input slot. If all inputs are occupied, nothing moves.
-The Cell Workbench and ME Chest also accept one container at a time.
-
-# Can shulker boxes and tank blocks be used?
-
-**No.**
-
-This mod only handles four container types: Sophisticated Storage chests, barrels, limited barrels,
-and Sophisticated Backpacks.
+[Home](index.md)

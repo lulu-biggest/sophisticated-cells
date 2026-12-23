@@ -1,49 +1,36 @@
 ---
 navigation:
-  title: Getting Started
+  title: Loading and unloading
+  icon: ae2:io_port
   position: 10
 ---
 
-Only three steps.
+# Leave the ore, take the backpack
 
-# Step 1: Prepare a container
+To leave the ore at your base, make sure other cells on the network can accept it. Then open the **ME IO Port**.
 
-Any Sophisticated Storage container works:
+<ItemGrid>
+  <ItemIcon id="sophisticatedbackpacks:backpack" />
+  <ItemIcon id="ae2:io_port" />
+  <ItemIcon id="ae2:drive" />
+</ItemGrid>
 
-* chest (wood, copper, iron, gold, diamond, netherite)
-* barrel
-* limited barrel
-* backpack
+## Unload at home
 
-The container **may already hold items** — no need to empty it first.
+1. Set the direction to **Transfer data to Network**.
+2. Select **Move to output when empty**.
+3. Put the backpack in an input slot. When it reaches the output side, take the empty backpack.
 
-# Step 2: Insert it into a Drive
+> **Keeping your pickaxe? Take it out first.** The port tries to move everything, including tools and fluids in tanks. A whitelist only restricts insertion, so it will not keep your pickaxe in the backpack.
 
-Open an **ME Drive** and drag the container item into any empty cell slot.
+## Load up before leaving
 
-Once inserted:
+Building a road? Mark cobblestone on an empty chest in the [Cell Workbench](partition.md). Set the port to **Transfer data to Storage Cell** and insert the chest. The network will fill it with cobblestone.
 
-* the container's items immediately join the network storage
-* you can store and retrieve just like with a regular storage cell
-* the LED on the drive shows the current state
+If you only want a few stacks, take that amount from the terminal. A partition selects types, not quantities.
 
-# Step 3 (optional): Configure it
+## Backpack stuck in the input slot?
 
-To adjust capacity or restrict what can be stored, put the container into an **AE2 Cell Workbench**:
+Check the tooltip. If items remain, make sure another cell can accept them. If the item slots are empty, check for fluid left in the tanks. Also make sure there is a free output slot.
 
-1. Open the Cell Workbench
-2. Put the container into the middle cell slot
-3. Configure upgrades or the partition list below
-4. Take it out and put it back into the drive to apply
-
-> What you can do in the Cell Workbench:
->
-> * install Sophisticated upgrades (stack, tank, infinity)
-> * install AE2 upgrade cards (fuzzy, inverter, overflow destruction)
-> * mark a partition list (up to 63 item types)
-
-# Tips
-
-* The drive **needs no extra upgrades** — a container works as soon as it is inserted
-* One drive can hold several containers, and they can be mixed with native AE2 cells
-* When you take a container out, everything inside is still there
+[Home](index.md) · Next: [Choosing a container](containers.md)

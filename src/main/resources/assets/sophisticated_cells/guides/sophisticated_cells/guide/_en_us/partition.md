@@ -1,111 +1,47 @@
 ---
 navigation:
-  title: Partition List & AE2 Cards
-  position: 40
+  title: Partitions and cards
+  icon: ae2:cell_workbench
+  position: 30
 ---
 
-# Partition list (marking items)
+# Make a barrel accept only iron ingots
 
-In the Cell Workbench, a container provides **63 partition slots**.
+You do not need a card. Mark iron ingots in the Cell Workbench to set up a whitelist.
 
-## Do I need an upgrade card?
+1. Put the barrel in the cell slot of the **Cell Workbench**.
+2. Pick up an iron ingot and click an empty partition slot. Its icon stays without consuming the ingot.
+3. Check the partition and inclusion settings in the barrel's tooltip, then put it back in the drive.
 
-**No.** All 63 slots are usable right away, with no upgrade installed.
+> **What if the barrel already holds gold ingots?** They remain visible and can still be withdrawn. The barrel now rejects incoming gold, though other cells may accept it.
 
-## How to mark
+Each container has **63 partition slots** for item and fluid filters. Clear them all to remove the restriction. These slots store rules, not items.
 
-* **Click a partition slot with an item in hand** to mark it
-* One slot records one item type; quantities are not recorded
+## Add cards to change the rules
 
-## What happens after marking
-
-| State | Behavior |
-|---|---|
-| Nothing marked | Everything can be stored (same as no partition list) |
-| Some items marked | **Only marked items and fluids can be inserted** |
-
-## Important: the partition list only restricts insertion
-
-The following are **not** affected by the partition list:
-
-* **Extraction** — items already in the container can always be taken out, marked or not
-* **Network visibility** — items already in the container still show up on the network
-
-Example: you store some stone first, then mark "only iron ingots".
-Result: iron ingots can still be inserted, stone can no longer be inserted, but **the existing stone
-can still be extracted and is still visible on the network**.
-
-This matches the partition semantics of native AE2 storage cells.
-
-# AE2 upgrade cards
-
-The workbench also provides **3 card slots** for AE2's three upgrade cards.
-
-**Rule**: any card slot accepts any of the three cards, but **at most 1 of each type**.
+The Cell Workbench provides three AE2 card slots. You can combine cards, but only one of each type.
 
 <ItemGrid>
-  <ItemIcon id="ae2:fuzzy_card" />
   <ItemIcon id="ae2:inverter_card" />
+  <ItemIcon id="ae2:fuzzy_card" />
   <ItemIcon id="ae2:void_card" />
 </ItemGrid>
 
-## Fuzzy Card
+### Inverter Card: switch to a blacklist
 
-Turns the partition list from "precise match" into "match by durability percentage".
+With iron ingots still marked, the barrel accepts everything except iron ingots. With nothing marked, it still accepts all types.
 
-With it installed, the workbench shows a **fuzzy mode** selector:
+### Fuzzy Card: sort tools by durability
 
-| Mode | Matching |
-|---|---|
-| Ignore | Precise match (default) |
-| 99% / 75% / 50% / 25% | Match by remaining durability percentage |
+To collect used iron pickaxes, mark a damaged iron pickaxe, install the card and select **Split Damaged Items**. You can also split tools at 25%, 50% or 75% durability.
 
-### Scope
+### Overflow Destruction Card: discard the excess
 
-* Only makes a real difference for items **with durability** (tools, weapons, armor)
-* For plain items (stone, iron ingots, etc.) fuzzy and precise give the same result
-* **Fluids have no durability, so the Fuzzy Card does nothing for them**
+The partition is checked first. Rejected items are not destroyed. For allowed items, the container stores what fits and destroys the rest.
 
-## Inverter Card
+* **Some room left:** A barrel with room for 10 more cobblestone receives 64. It stores 10 and destroys 54.
+* **No empty slots:** Every slot holds cobblestone. Even if more cobblestone would fit, there is nowhere to put iron ingots. All incoming ingots allowed by the partition are destroyed.
 
-Turns the partition list **into a blacklist**.
+> **With no partition, every item type is allowed.** The iron in this example is destroyed even if you never marked it. To discard only excess cobblestone, whitelist just cobblestone before adding the card. Destroyed items cannot be recovered.
 
-| Without Inverter Card | With Inverter Card |
-|---|---|
-| Only **marked** items are accepted | Only **unmarked** items are accepted |
-
-### Note the empty-list case
-
-**When the partition list is empty, both modes accept everything.**
-
-So the Inverter Card only really does something **after you have marked items**:
-
-* mark "stone" + Inverter Card -> stone is rejected, everything else is accepted
-
-## Overflow Destruction Card
-
-When an item **matches the partition list** but cannot be stored because capacity or types are
-full, **the excess is destroyed outright**, and the network is told "fully stored".
-
-### When it destroys
-
-| Situation | Result |
-|---|---|
-| Item matches the partition list but the container is full | The part that does not fit is **destroyed** |
-| Item does not match the partition list | **Rejected** by the partition list, not destroyed |
-| Empty partition list + no free slot + new type | **Not destroyed**, returns "cannot store" normally |
-
-### Please read before using
-
-**This card really deletes items.**
-
-If the container also has filter- or void-type configuration, a large amount of items could vanish.
-Only use it when you genuinely want "discard once full".
-
-# Side-by-side comparison
-
-| Card | Affects insertion | Affects extraction | Destroys items |
-|---|:---:|:---:|:---:|
-| Fuzzy Card | ✅ changes match precision | ❌ | ❌ |
-| Inverter Card | ✅ inverts the partition list | ❌ | ❌ |
-| Overflow Destruction Card | ✅ destroys excess when full | ❌ | ⚠️ **yes** |
+[Home](index.md) · Next: [Upgrades and fluids](upgrades.md)

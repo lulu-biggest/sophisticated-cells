@@ -1,0 +1,17 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#panel"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [6, 2, 2],
+      "faces": {
+        "north": { "uv": [2, 6, 14, 10], "texture": "#panel", "cullface": "north" },
+        "up": { "uv": [14, 0, 2, 4], "texture": "#panel", "cullface": "north" },
+        "down": { "uv": [14, 0, 2, 4], "texture": "#panel", "cullface": "north" }
+      }
+    }
+  ]
+}

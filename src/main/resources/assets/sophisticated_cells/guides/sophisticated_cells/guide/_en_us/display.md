@@ -1,80 +1,51 @@
 ---
 navigation:
-  title: Interface
-  position: 50
+  title: Panel guide
+  icon: sophisticatedbackpacks:diamond_backpack
+  position: 60
 ---
 
-# Tooltip
+# Identify containers in your drive
 
-Hovering over a container item shows these lines (listed in display order):
+Look at the trim on both ends for the material tier and at the center for the container type. ME Chests and ME Drives use the same panels.
 
-| Example line | Meaning |
-|---|---|
-| Slots: 3/27 | Used slots / total slots |
-| Capacity: 130/1728 | Items stored / maximum items |
-| Remaining: 1598 | Total capacity minus items stored, including space in partially filled slots |
-| Fluid Slots: 1/1 | Used tanks / total tanks (only shown when a backpack has a Tank Upgrade) |
-| Fluid: 5000/16000 mB | Stored fluid / total fluid capacity (in mB) |
-| Partitioned - Included Precise | Partition list and match mode (only when configured) |
-| AE2 Fuzzy Card, Inverter Card, Overflow Destruction Card | Installed AE2 cards (only when present) |
+Each row runs from left to right: **base, copper, iron, gold, diamond, netherite**.
 
-> The value before the slash is the current amount; after the slash is the maximum.
+**Chests**
 
-## Line by line
+![Chests](assets/panels/chest.png)
 
-| Line | Meaning |
-|---|---|
-| **Slots** | Used slots / total slots |
-| **Capacity** | Items stored / maximum items |
-| **Remaining** | Total capacity minus items stored, including space in partially filled slots |
-| **Fluid Slots** | Used tanks / total tanks (only shown when a backpack has a Tank Upgrade) |
-| **Fluid** | Stored fluid / total fluid capacity (in mB) |
-| **Partitioned** | Only shown when a partition list is configured |
-| **AE2 cards** | Only shown when AE2 upgrade cards are installed |
+**Barrels**
 
-## The four partition states
+![Barrels](assets/panels/barrel.png)
 
-| Display | Meaning |
-|---|---|
-| Partitioned - Included Precise | Partition list + precise match |
-| Partitioned - Included Fuzzy | Partition list + Fuzzy Card |
-| Partitioned - Excluded Precise | Inverter Card + precise match |
-| Partitioned - Excluded Fuzzy | Inverter Card + Fuzzy Card |
+**Backpacks**
 
-# Content preview
+![Backpacks](assets/panels/backpack.png)
 
-**Hold Left Shift** while hovering a container to expand the content preview:
+**Limited Barrels I**
 
-* shows an **icon** for each stored item type
-* the **count** is drawn in the bottom-right corner of each icon
-* at most 20 types are shown
+![Limited Barrels I](assets/panels/limited_barrel_1.png)
 
-Without Shift, a gray line "**Press <Left Shift> for contents**" appears in the tooltip.
+**Limited Barrels II**
 
-> Backpacks already supported this; this mod gives chests and barrels the same behavior.
+![Limited Barrels II](assets/panels/limited_barrel_2.png)
 
-# LED
+**Limited Barrels III**
 
-When a container is inserted into a drive, a status LED lights up next to its slot.
+![Limited Barrels III](assets/panels/limited_barrel_3.png)
 
-| Container state | LED color |
-|---|---|
-| Completely empty | 🟢 Green |
-| **Infinity Upgrade installed** (regardless of contents) | 🟢 **Always green** |
-| Has items and free slots | 🔵 Blue |
-| All slots used, but per-slot limits not reached | 🟠 Orange |
-| Completely full, no room at all | 🔴 Red |
+**Limited Barrels IV**
 
-## What the colors mean
+![Limited Barrels IV](assets/panels/limited_barrel_4.png)
 
-* **Green**: empty container, or an Infinity Upgrade is installed (unlimited storage)
-* **Blue**: running normally, new types can still be added
-* **Orange**: **types are full** — no new types, but existing types keep stacking
-* **Red**: **completely full** — nothing can be stored at all
+These are all 42 panels without the status light. When power is lost, the light goes out but the design remains visible.
 
-> The orange/red distinction is useful:
-> with orange you can still push more into existing stacks; with red nothing goes in.
+## Try spotting these two containers
 
-## How fast the LED updates
+* **Diamond backpack:** Cyan trim, reddish leather and a pair of gold buckles. Chests have a silver latch instead.
+* **Gold Limited Barrel III:** Gold trim and three light marks. Regular barrels have dark hoops but no marks.
 
-The LED updates as soon as the container's contents change — no need to remove and reinsert it.
+> **The marks do not show how full the barrel is.** Three marks mean three item slots. Check the [status light and tooltip](capacity.md) for remaining space.
+
+[Home](index.md) · Next: [Moving and double chests](faq.md)

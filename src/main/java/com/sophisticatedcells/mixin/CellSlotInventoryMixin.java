@@ -30,7 +30,7 @@ public abstract class CellSlotInventoryMixin extends BaseInternalInventory {
     @Inject(method = "setItemDirect", at = @At("HEAD"))
     private void sophisticatedCells$enter(int slot, ItemStack stack, CallbackInfo ci) {
         if (stack.getCount() == 1 && CellWrapperHelper.isContainer(stack)
-                && (sophisticatedCells$isCellInventory() || getHost() instanceof DriveBlockEntity)
+                && sophisticatedCells$isCellInventory()
                 && CellSummaryTicker.onServerThread()) {
             CellSummaryTicker.flush(stack);
             CellSummaryHelper.refresh(stack);
@@ -41,8 +41,7 @@ public abstract class CellSlotInventoryMixin extends BaseInternalInventory {
 
     @Inject(method = "extractItem", at = @At("RETURN"))
     private void sophisticatedCells$exit(int slot, int amount, boolean simulate, CallbackInfoReturnable<ItemStack> cir) {
-        if (!simulate && !cir.getReturnValue().isEmpty()
-                && (sophisticatedCells$isCellInventory() || getHost() instanceof DriveBlockEntity)) {
+        if (!simulate && !cir.getReturnValue().isEmpty() && sophisticatedCells$isCellInventory()) {
             CellSummaryTicker.detached(cir.getReturnValue());
         }
     }
@@ -55,7 +54,7 @@ public abstract class CellSlotInventoryMixin extends BaseInternalInventory {
     @Unique
     private boolean sophisticatedCells$isCellInventory() {
         var host = getHost();
-        return host instanceof CellWorkbenchBlockEntity || host instanceof IOPortBlockEntity
+        return host instanceof CellWorkbenchBlockEntity || host instanceof DriveBlockEntity || host instanceof IOPortBlockEntity
                 || (host instanceof MEChestCellAccessor chest && chest.sophisticatedCells$cellInventory() == (Object) this);
     }
 

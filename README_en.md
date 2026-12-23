@@ -1,4 +1,4 @@
-<img align="right" src="src/main/resources/icon.png" width="112" alt="Sophisticated-Cells">
+<img align="right" src="docs/sophisticated-cells-512.png" width="128" alt="Sophisticated-Cells">
 
 # Sophisticated-Cells
 
@@ -41,7 +41,8 @@ You can install one of each AE2 card. In cell mode, only Stack, Tank, and Infini
 
 ## Handling containers
 
-- **Stacked containers:** The Cell Workbench, ME Chest, and ME IO Port accept one container at a time. Each Shift-click fills only the first empty input slot in the IO Port.
+- **Stacked containers:** The ME Drive, Cell Workbench, ME Chest, and ME IO Port accept one container at a time. Each Shift-click fills only the first empty cell input slot.
+- **Panel guide:** ME Drives and ME Chests show the container type and material tier on each panel. The in-game guide illustrates all 42 designs.
 - **Placing and breaking:** Chests, barrels, and limited barrels retain their partition, fuzzy mode, and AE2 cards.
 - **Double chests:** A configured chest can merge with an unconfigured one. When you split the pair, the settings stay with the original chest. Two configured chests won't merge automatically.
 

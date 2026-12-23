@@ -4,6 +4,7 @@ import appeng.menu.AEBaseMenu;
 import appeng.menu.SlotSemantic;
 import appeng.menu.SlotSemantics;
 import appeng.menu.implementations.CellWorkbenchMenu;
+import appeng.menu.implementations.DriveMenu;
 import appeng.menu.implementations.IOPortMenu;
 import appeng.menu.implementations.MEChestMenu;
 import net.minecraft.world.item.ItemStack;
@@ -17,7 +18,9 @@ public final class CellSlotRules {
     @Nullable
     public static SlotSemantic inputFor(AEBaseMenu menu) {
         if (menu instanceof IOPortMenu) return SlotSemantics.MACHINE_INPUT;
-        if (menu instanceof CellWorkbenchMenu || menu instanceof MEChestMenu) return SlotSemantics.STORAGE_CELL;
+        if (menu instanceof CellWorkbenchMenu || menu instanceof MEChestMenu || menu instanceof DriveMenu) {
+            return SlotSemantics.STORAGE_CELL;
+        }
         return null;
     }
 

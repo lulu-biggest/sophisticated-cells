@@ -1,0 +1,6 @@
+{
+  "parent": "sophisticated_cells:block/drive/panel",
+  "textures": {
+    "panel": "sophisticated_cells:block/drive/limited_diamond_barrel_4"
+  }
+}
