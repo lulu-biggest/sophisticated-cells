@@ -540,12 +540,25 @@ public class SophisticatedStorageCell implements StorageCell {
             return;
         }
         InventoryHandler inv = wrapper().getInventoryHandler();
+        // 只在本次枚举内合并连续的相同物品和组件，避免逐槽复制 ItemStack。
+        AEItemKey pending = null;
+        long count = 0;
         for (int slot = 0; slot < inv.getSlots(); slot++) {
             ItemStack s = inv.getStackInSlot(slot);
-            if (!s.isEmpty()) {
-                // 与 AE2 原版一致：白名单不影响已存内容的展示
-                out.add(AEItemKey.of(s), s.getCount());
+            if (s.isEmpty()) {
+                continue;
             }
+            if (pending == null || !pending.matches(s)) {
+                if (pending != null) {
+                    out.add(pending, count);
+                }
+                pending = AEItemKey.of(s);
+                count = 0;
+            }
+            count += s.getCount();
+        }
+        if (pending != null) {
+            out.add(pending, count);
         }
 
         var fluidHandler = wrapper().getFluidHandler();
