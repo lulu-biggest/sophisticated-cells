@@ -1,0 +1,12 @@
+{
+  "vespercells.slots": "已用物品槽 %s / %s",
+  "vespercells.amount": "物品总量 %s / %s",
+  "vespercells.free": "空槽可容纳 %s",
+  "vespercells.fluid": "储罐 %s / %s · %s / %s mB",
+  "vespercells.exclude": "排除列表",
+  "vespercells.include": "允许列表",
+  "vespercells.fuzzy": "模糊",
+  "vespercells.exact": "精确",
+  "vespercells.shift": "按 Shift 查看内容",
+  "vespercells.family": "精妙容器"
+}

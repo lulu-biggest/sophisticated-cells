@@ -58,6 +58,72 @@ public class SophisticatedStorageCell implements StorageCell {
         this.saveProvider = saveProvider;
     }
 
+    private InventoryHandler indexedInventory;
+    private SlotIndex<AEItemKey> index;
+    private int indexedBaseLimit;
+    // The handler holds only a weak reference. Keep this callback alive for the mount.
+    private java.util.function.IntConsumer indexListener;
+
+    private SlotIndex<AEItemKey> currentIndex(InventoryHandler inv) {
+        if (!CellSummaryTicker.onServerThread() || hasNoStorage()
+                || !(inv instanceof SlotChanges changes)) return null;
+        if (indexedInventory != inv || indexedBaseLimit != inv.getBaseSlotLimit()
+                || (index != null && index.size() != inv.getSlots())) {
+            indexedInventory = inv;
+            indexedBaseLimit = inv.getBaseSlotLimit();
+            infiniteSlotsCache = -1;
+            index = null;
+            indexListener = null;
+        }
+        if (hasInfiniteSlots()) return null;
+        if (index == null) {
+            index = new SlotIndex<>(new MountedSlots(inv), inv.getSlots());
+            indexListener = slot -> {
+                if (slot < 0) {
+                    // A reload may change upgrades even if the slot count is unchanged.
+                    index = null;
+                    indexListener = null;
+                    infiniteSlotsCache = -1;
+                } else if (index != null) {
+                    index.invalidate(slot);
+                }
+            };
+            changes.sophisticatedCells$watch(indexListener);
+        }
+        return index.sync() ? index : null;
+    }
+
+    private final class MountedSlots implements SlotIndex.Slots<AEItemKey> {
+        private final InventoryHandler inv;
+
+        MountedSlots(InventoryHandler inv) { this.inv = inv; }
+
+        public AEItemKey key(int slot) { return AEItemKey.of(inv.getStackInSlot(slot)); }
+        public int count(int slot) { return inv.getStackInSlot(slot).getCount(); }
+        public int limit(int slot) { return (int) Math.min(Integer.MAX_VALUE, realSlotLimit(inv, slot)); }
+
+        public boolean ordinary(int slot) {
+            return inv.getInventoryPartitioner().getPartBySlot(slot).getClass()
+                    == net.p3pp3rf1y.sophisticatedcore.inventory.IInventoryPartHandler.Default.class;
+        }
+
+        private ItemStack updated(int slot, AEItemKey key, int count) {
+            if (count == 0) return ItemStack.EMPTY;
+            ItemStack old = inv.getStackInSlot(slot);
+            return old.isEmpty() ? key.toStack(count) : old.copyWithCount(count);
+        }
+
+        public void write(int slot, AEItemKey key, int count) {
+            inv.setStackInSlot(slot, updated(slot, key, count));
+        }
+
+        public void writeBatch(AEItemKey key, java.util.Map<Integer, Integer> counts) {
+            var updates = new java.util.LinkedHashMap<Integer, ItemStack>();
+            counts.forEach((slot, count) -> updates.put(slot, updated(slot, key, count)));
+            inv.setSlotStacks(updates, updates.keySet());
+        }
+    }
+
     private boolean hasNoStorage() {
         return wrapper == null && CellWrapperHelper.isUninitializedStorage(stack);
     }
@@ -97,20 +163,27 @@ public class SophisticatedStorageCell implements StorageCell {
         boolean hasEmptySlot = false;
         boolean hasSlotWithSpace = false;
 
-        for (int slot = 0; slot < inv.getSlots(); slot++) {
-            ItemStack s = inv.getStackInSlot(slot);
-            if (s.isEmpty()) {
-                hasEmptySlot = true;
-            } else {
-                anyItem = true;
-                // 用真实上限（含限类木桶基础倍率），避免误判为已满
-                if (s.getCount() < realSlotLimit(inv, slot)) {
-                    hasSlotWithSpace = true;
+        var cached = currentIndex(inv);
+        if (cached != null) {
+            anyItem = !cached.empty();
+            hasEmptySlot = cached.hasVacancy();
+            hasSlotWithSpace = cached.hasPartialStack();
+        } else {
+            for (int slot = 0; slot < inv.getSlots(); slot++) {
+                ItemStack s = inv.getStackInSlot(slot);
+                if (s.isEmpty()) {
+                    hasEmptySlot = true;
+                } else {
+                    anyItem = true;
+                    // 用真实上限（含限类木桶基础倍率），避免误判为已满
+                    if (s.getCount() < realSlotLimit(inv, slot)) {
+                        hasSlotWithSpace = true;
+                    }
                 }
-            }
-            // 一旦同时看见物品和空槽，剩余槽位和流体都不会改变指示灯。
-            if (anyItem && hasEmptySlot) {
-                return hasInfiniteSlots() ? CellState.EMPTY : CellState.NOT_EMPTY;
+                // 一旦同时看见物品和空槽，剩余槽位和流体都不会改变指示灯。
+                if (anyItem && hasEmptySlot) {
+                    return hasInfiniteSlots() ? CellState.EMPTY : CellState.NOT_EMPTY;
+                }
             }
         }
 
@@ -204,6 +277,8 @@ public class SophisticatedStorageCell implements StorageCell {
 
     private boolean hasFreeItemSlot() {
         InventoryHandler inv = wrapper().getInventoryHandler();
+        var cached = currentIndex(inv);
+        if (cached != null) return cached.hasVacancy();
         for (int slot = 0; slot < inv.getSlots(); slot++) {
             if (inv.getStackInSlot(slot).isEmpty()) {
                 return true;
@@ -320,6 +395,8 @@ public class SophisticatedStorageCell implements StorageCell {
         // 用纯槽位操作（getStackInSlot/setStackInSlot/getSlotLimit），绕过 InventoryHandler.insertItem
         // 的过滤器/虚空/压缩等升级逻辑，让元件只保留「堆叠升级」（通过 getSlotLimit 生效）的效果。
         InventoryHandler inv = wrapper().getInventoryHandler();
+        var cached = currentIndex(inv);
+        if (cached != null) return cached.move(key, amount, true, mode == Actionable.MODULATE);
 
         // 装了无限升级时：单个槽位可无限取出，因此同类物品直接吸收，不再占用新槽位
         if (hasInfiniteSlots()) {
@@ -483,6 +560,8 @@ public class SophisticatedStorageCell implements StorageCell {
     private long extractItems(AEItemKey key, long amount, Actionable mode) {
         // 纯槽位操作，绕过 InventoryHandler.extractItem 的升级逻辑
         InventoryHandler inv = wrapper().getInventoryHandler();
+        var cached = currentIndex(inv);
+        if (cached != null) return cached.move(key, amount, false, mode == Actionable.MODULATE);
 
         // 装了无限升级时，槽位可无限取出，交给精妙自身处理以保持一致语义
         if (hasInfiniteSlots()) {
@@ -540,11 +619,29 @@ public class SophisticatedStorageCell implements StorageCell {
             return;
         }
         InventoryHandler inv = wrapper().getInventoryHandler();
-        for (int slot = 0; slot < inv.getSlots(); slot++) {
-            ItemStack s = inv.getStackInSlot(slot);
-            if (!s.isEmpty()) {
-                // 与 AE2 原版一致：白名单不影响已存内容的展示
-                out.add(AEItemKey.of(s), s.getCount());
+        var cached = currentIndex(inv);
+        if (cached != null) {
+            cached.enumerate(out::add);
+        } else {
+            // 只在本次枚举内合并连续的相同物品和组件，避免逐槽复制 ItemStack。
+            AEItemKey pending = null;
+            long count = 0;
+            for (int slot = 0; slot < inv.getSlots(); slot++) {
+                ItemStack s = inv.getStackInSlot(slot);
+                if (s.isEmpty()) {
+                    continue;
+                }
+                if (pending == null || !pending.matches(s)) {
+                    if (pending != null) {
+                        out.add(pending, count);
+                    }
+                    pending = AEItemKey.of(s);
+                    count = 0;
+                }
+                count += s.getCount();
+            }
+            if (pending != null) {
+                out.add(pending, count);
             }
         }
 

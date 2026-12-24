@@ -1,0 +1,12 @@
+{
+  "vespercells.slots": "Occupied slots %s / %s",
+  "vespercells.amount": "Items %s / %s",
+  "vespercells.free": "Space in vacant slots %s",
+  "vespercells.fluid": "Tanks %s / %s · %s / %s mB",
+  "vespercells.exclude": "Exclude",
+  "vespercells.include": "Include",
+  "vespercells.fuzzy": "Fuzzy",
+  "vespercells.exact": "Exact",
+  "vespercells.shift": "Hold Shift for contents",
+  "vespercells.family": "Sophisticated containers"
+}

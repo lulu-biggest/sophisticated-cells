@@ -4,6 +4,7 @@
   "package": "com.sophisticatedcells.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "CellInventoryMixin",
     "ChestBlockMixin",
     "ChestBlockEntityMixin",
     "MEChestCellAccessor",

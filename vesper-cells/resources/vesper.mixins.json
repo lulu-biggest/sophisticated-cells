@@ -1,0 +1,7 @@
+{
+  "required":true, "package":"vesper.cells.hooks", "minVersion":"0.8.7",
+  "compatibilityLevel":"JAVA_21",
+  "mixins":["Bridge","Modules","AcceptWood","Watch"],
+  "client":["Preview"],
+  "injectors":{"defaultRequire":1}
+}
