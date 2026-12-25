@@ -3,6 +3,7 @@ package com.sophisticatedcells.util;
 import appeng.api.config.FuzzyMode;
 import appeng.api.ids.AEComponents;
 import appeng.api.stacks.GenericStack;
+import com.sophisticatedcells.cell.CellItemIndex;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -59,14 +60,23 @@ public final class CellSummaryHelper {
         long count = 0;
         long capacity = 0;
         long maxPerSlot = 0;
-        for (int i = 0; i < slots; i++) {
-            long limit = (long) inv.getSlotLimit(i) * multiplier;
-            capacity += limit;
-            maxPerSlot = Math.max(maxPerSlot, limit);
-            var item = inv.getStackInSlot(i);
-            if (!item.isEmpty()) {
-                usedSlots++;
-                count += item.getCount();
+        // 普通玩家背包不主动建索引，只复用已打开元件的增量统计。
+        var index = CellItemIndex.get(inv, multiplier, false);
+        if (index != null) {
+            usedSlots = index.usedSlots();
+            count = index.totalCount();
+            maxPerSlot = index.slotLimit();
+            capacity = maxPerSlot * slots;
+        } else {
+            for (int i = 0; i < slots; i++) {
+                long limit = (long) inv.getSlotLimit(i) * multiplier;
+                capacity += limit;
+                maxPerSlot = Math.max(maxPerSlot, limit);
+                var item = inv.getStackInSlot(i);
+                if (!item.isEmpty()) {
+                    usedSlots++;
+                    count += item.getCount();
+                }
             }
         }
         var fluids = wrapper.getFluidHandler().orElse(null);

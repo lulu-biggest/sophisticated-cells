@@ -1,5 +1,6 @@
 package com.sophisticatedcells;
 
+import com.sophisticatedcells.cell.CellItemIndex;
 import com.sophisticatedcells.util.CellSummaryHelper;
 import com.sophisticatedcells.util.CellWrapperHelper;
 import com.sophisticatedcells.util.EmptyStorageReset;
@@ -13,6 +14,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
+import net.p3pp3rf1y.sophisticatedcore.inventory.StorageWrapperRepository;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -60,6 +62,12 @@ public final class CellSummaryTicker {
     public static void detached(ItemStack stack) {
         if (stack.getCount() != 1 || !CellWrapperHelper.isContainer(stack) || !onServerThread()) return;
         flush(stack);
+        if (stack.has(ModCoreDataComponents.STORAGE_UUID)) {
+            var wrapper = StorageWrapperRepository.getExistingStorageWrapper(stack, IStorageWrapper.class);
+            if (wrapper.isPresent() && wrapper.get().getInventoryHandler() instanceof CellItemIndex.Owner owner) {
+                owner.sophisticatedCells$setIndex(null);
+            }
+        }
         EmptyStorageReset.tryReset(stack);
     }
 

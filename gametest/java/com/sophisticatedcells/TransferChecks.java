@@ -238,6 +238,7 @@ public class TransferChecks {
         h.setBlock(pos, AEBlocks.IO_PORT.block());
         var port = (IOPortBlockEntity) h.getBlockEntity(pos);
         try {
+            if (Boolean.getBoolean("sc.bench")) TransferBench.run(port);
             for (var name : new String[]{"backpack", "diamond_chest", "diamond_barrel", "limited_diamond_barrel_1"}) {
                 roundTrip(port, name);
             }

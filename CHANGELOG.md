@@ -7,6 +7,24 @@
 
 ---
 
+## [1.0.5] - 2026-12-25
+
+### 性能优化 / Performance
+
+- **ME 网络读写算法优化**：精妙箱子、木桶和背包作为元件时，按物品种类记录所在槽位。网络查询库存、模拟存取或查找可合并的物品时，不再反复扫描整个普通物品库存。
+
+  **ME network I/O:** Sophisticated chests, barrels and backpacks now track which slots hold each item type. Network queries, simulated transfers and stack merging no longer need to scan every slot repeatedly in standard inventories.
+
+- **批量搬运**：一次存取涉及多个普通槽位时，合并写入并统一保存。ME IO 端口连续处理同一个箱子或木桶时，复用已打开的库存，减少重复加载。
+
+  **Bulk transfers:** Changes to multiple standard slots are written and saved together. The ME IO Port reuses the open inventory while processing the same chest or barrel across ticks.
+
+- **容量和状态灯**：只重新统计发生变化的物品槽位。悬浮提示和驱动器状态灯复用这些统计结果，保持原有刷新频率。
+
+  **Capacity and status lights:** Only changed item slots are recounted. Tooltips and ME Drive status lights reuse these totals without reducing the refresh rate.
+
+---
+
 ## [1.0.4] - 2026-12-23
 
 ### 变更 / Changed
@@ -228,6 +246,7 @@
 
 ---
 
+[1.0.5]: https://github.com/lulu-biggest/sophisticated-cells/releases/tag/v1.0.5
 [1.0.4]: https://github.com/lulu-biggest/sophisticated-cells/releases/tag/v1.0.4
 [1.0.3]: https://github.com/lulu-biggest/sophisticated-cells/releases/tag/v1.0.3
 [1.0.0]: https://github.com/lulu-biggest/sophisticated-cells/releases/tag/v1.0.0

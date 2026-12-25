@@ -12,6 +12,7 @@ gradle.beforeProject { p ->
             type = 'gameTestServer'
             gameDirectory = p.file('build/sc-check/world-run')
             systemProperty 'neoforge.enabledGameTestNamespaces', 'minecraft'
+            systemProperty 'sc.bench', p.hasProperty('scBench').toString()
         }
     }
 }
