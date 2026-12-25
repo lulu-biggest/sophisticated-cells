@@ -6,15 +6,14 @@ import com.sophisticatedcells.util.CellWrapperHelper;
 import com.sophisticatedcells.util.EmptyStorageReset;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.TickEvent.PlayerTickEvent;
+import net.minecraftforge.event.TickEvent.ServerTickEvent;
+import net.minecraftforge.server.ServerLifecycleHooks;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
-import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
-import net.p3pp3rf1y.sophisticatedcore.inventory.StorageWrapperRepository;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -46,7 +45,8 @@ public final class CellSummaryTicker {
     }
 
     @SubscribeEvent
-    public static void onServerTick(ServerTickEvent.Post event) {
+    public static void onServerTick(ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
         if (PENDING.isEmpty()) return;
         var batch = new IdentityHashMap<>(PENDING);
         PENDING.clear();
@@ -62,9 +62,9 @@ public final class CellSummaryTicker {
     public static void detached(ItemStack stack) {
         if (stack.getCount() != 1 || !CellWrapperHelper.isContainer(stack) || !onServerThread()) return;
         flush(stack);
-        if (stack.has(ModCoreDataComponents.STORAGE_UUID)) {
-            var wrapper = StorageWrapperRepository.getExistingStorageWrapper(stack, IStorageWrapper.class);
-            if (wrapper.isPresent() && wrapper.get().getInventoryHandler() instanceof CellItemIndex.Owner owner) {
+        if (CellWrapperHelper.storageId(stack) != null) {
+            var wrapper = CellWrapperHelper.getWrapperForRead(stack);
+            if (wrapper.getInventoryHandler() instanceof CellItemIndex.Owner owner) {
                 owner.sophisticatedCells$setIndex(null);
             }
         }
@@ -72,8 +72,8 @@ public final class CellSummaryTicker {
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+    public static void onPlayerTick(PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         // 按玩家错开，覆盖精妙自身 GUI 改动和菜单直接交换、快移产生的副本。
         if ((player.level().getGameTime() + player.getId()) % INTERVAL_TICKS != 0) return;
         var inventory = player.getInventory();
@@ -85,7 +85,7 @@ public final class CellSummaryTicker {
 
     private static void refreshPlayerStack(ItemStack stack) {
         if (!CellWrapperHelper.isContainer(stack)) return;
-        if (stack.has(ModCoreDataComponents.STORAGE_UUID)) {
+        if (CellWrapperHelper.storageId(stack) != null) {
             flush(stack);
             if (EmptyStorageReset.tryReset(stack)) return;
         }

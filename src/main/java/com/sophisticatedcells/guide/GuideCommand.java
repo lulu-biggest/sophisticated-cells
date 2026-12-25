@@ -9,10 +9,10 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 
 /**
  * 提供 {@code /sccguide} 客户端命令，用于直接打开本模组的指南书。
@@ -50,13 +50,13 @@ public final class GuideCommand {
             return 0;
         }
 
-        ResourceLocation pageId = page == null
-                ? guide.getStartPage()
-                : ResourceLocation.fromNamespaceAndPath(SophisticatedCells.MODID, page);
-        PageAnchor anchor = new PageAnchor(pageId, null);
-
         try {
-            GuideOpener.open(guide, anchor);
+            ResourceLocation pageId = page == null ? guide.getStartPage()
+                    : ResourceLocation.tryBuild(SophisticatedCells.MODID, page.endsWith(".md") ? page : page + ".md");
+            if (pageId == null || !guide.pageExists(pageId) || !GuideOpener.open(guide, PageAnchor.page(pageId))) {
+                source.sendFailure(Component.translatable("sophisticated_cells.guide.open_failed"));
+                return 0;
+            }
             return 1;
         } catch (Throwable t) {
             // GuideME 内部 API 变动时给出可操作提示，而不是崩溃

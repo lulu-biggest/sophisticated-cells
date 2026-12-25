@@ -1,6 +1,7 @@
 package com.sophisticatedcells;
 
 import appeng.api.config.Actionable;
+import appeng.api.config.FuzzyMode;
 import appeng.api.inventories.ISegmentedInventory;
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
@@ -9,14 +10,13 @@ import appeng.api.storage.StorageCells;
 import appeng.blockentity.misc.CellWorkbenchBlockEntity;
 import appeng.blockentity.storage.DriveBlockEntity;
 import appeng.blockentity.storage.IOPortBlockEntity;
-import appeng.blockentity.storage.MEChestBlockEntity;
+import appeng.blockentity.storage.ChestBlockEntity;
 import appeng.core.definitions.AEBlocks;
 import appeng.core.definitions.AEItems;
 import com.sophisticatedcells.upgrade.SophisticatedCellWorkbenchItem;
 import com.sophisticatedcells.util.CellSummaryHelper;
 import com.sophisticatedcells.util.CellWrapperHelper;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -24,11 +24,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.p3pp3rf1y.sophisticatedstorage.block.ItemContentsStorage;
 import net.p3pp3rf1y.sophisticatedstorage.item.ChestBlockItem;
 import net.p3pp3rf1y.sophisticatedstorage.item.StorageBlockItem;
@@ -49,6 +47,38 @@ public class TransferChecks {
         if (!ok) throw new IllegalStateException(reason);
     }
 
+    @GameTest(template = "village/plains/houses/plains_small_house_1", batch = "forge_nbt")
+    public static void forgeNbt(GameTestHelper h) {
+        for (String name : new String[]{"chest", "diamond_barrel", "limited_diamond_barrel_1"}) {
+            var stack = storage(name);
+            var original = stack.copy();
+            var work = new SophisticatedCellWorkbenchItem(stack);
+            var config = work.getConfigInventory(stack);
+            check(config.size() == 63, "分区数量：" + name);
+            config.setStack(62, new GenericStack(IRON, 1));
+            work.setFuzzyMode(stack, FuzzyMode.PERCENT_75);
+            check(work.getUpgrades(stack).insertItem(0, AEItems.FUZZY_CARD.stack(), false).isEmpty(), "装卡：" + name);
+            var restored = ItemStack.of(stack.save(new net.minecraft.nbt.CompoundTag()));
+            var reopened = new SophisticatedCellWorkbenchItem(restored);
+            var cell = StorageCells.getCellInventory(restored, null);
+            check(reopened.getFuzzyMode(restored) == FuzzyMode.PERCENT_75
+                    && cell.insert(IRON, 1, Actionable.SIMULATE, null) == 1
+                    && cell.insert(GOLD, 1, Actionable.SIMULATE, null) == 0, "重载后分区或模糊模式错误：" + name);
+            check(AEItems.FUZZY_CARD.isSameAs(reopened.getUpgrades(restored).extractItem(0, 1, false)), "重载后卡片错误");
+            reopened.getConfigInventory(restored).setStack(62, null);
+            reopened.setFuzzyMode(restored, FuzzyMode.IGNORE_ALL);
+            check(ItemStack.matches(restored, original), "清除配置后无法堆叠：" + name + restored.getTag());
+        }
+        var bagUpgrade = new ItemStack(BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath("sophisticatedbackpacks", "stack_upgrade_tier_1")));
+        var box = storage("diamond_chest");
+        check(!bagUpgrade.isEmpty() && !CellWrapperHelper.getUpgradeInventory(box).isItemValid(3, bagUpgrade),
+                "背包升级不应装进箱子");
+        check(ItemStack.matches(box, storage("diamond_chest")), "校验升级改变了空箱");
+        System.out.println("SC_CHECK PASS Forge NBT round trip, upgrade isolation and clean tags");
+        h.succeed();
+    }
+
     // 直接调用 AE2 的实际搬运方法，验证复制时机，而不是在测试中手动调用 persist() 代替 IO 端口。
     private static ItemStack moveSlot(IOPortBlockEntity port) throws ReflectiveOperationException {
         var move = IOPortBlockEntity.class.getDeclaredMethod("moveSlot", int.class);
@@ -65,7 +95,7 @@ public class TransferChecks {
         check(cell.insert(IRON, 9, Actionable.MODULATE, null) == 9, name + " 存入铁锭");
         if (gold > 0) check(cell.insert(GOLD, gold, Actionable.MODULATE, null) == gold, name + " 存入金锭");
         cell.persist();
-        var id = stack.get(ModCoreDataComponents.STORAGE_UUID);
+        var id = CellWrapperHelper.storageId(stack);
         var inv = port.getInternalInventory();
         check(inv.insertItem(0, stack, false).isEmpty(), name + " 进入端口");
         var input = inv.getStackInSlot(0);
@@ -76,7 +106,7 @@ public class TransferChecks {
         if (name.equals("backpack")) {
             var summary = CellSummaryHelper.snapshot(out);
             check(summary != null && summary.totalCount() == 0 && summary.usedSlots() == 0, "背包输出汇总未清零");
-            check(id != null && id.equals(out.get(ModCoreDataComponents.STORAGE_UUID)), "背包身份被删除");
+            check(id != null && id.equals(CellWrapperHelper.storageId(out)), "背包身份被删除");
         } else {
             check(ItemStack.matches(original, out), name + " 清空后无法堆叠");
             check(!ItemContentsStorage.get().has(id), "未回收空记录");
@@ -84,7 +114,7 @@ public class TransferChecks {
             check(taken == out, "应取出刚刚恢复的同一对象");
             var reused = StorageCells.getCellInventory(taken, null);
             check(reused.insert(IRON, 3, Actionable.MODULATE, null) == 3, "复用原对象写入失败");
-            check(!id.equals(taken.get(ModCoreDataComponents.STORAGE_UUID)) && !ItemContentsStorage.get().has(id),
+            check(!id.equals(CellWrapperHelper.storageId(taken)) && !ItemContentsStorage.get().has(id),
                     "复用时旧缓存复活");
             check(reused.extract(IRON, 64, Actionable.MODULATE, null) == 3, "复用原对象时残留旧物品");
         }
@@ -100,11 +130,11 @@ public class TransferChecks {
         var cell = StorageCells.getCellInventory(box, null);
         cell.insert(IRON, 1, Actionable.MODULATE, null);
         cell.extract(IRON, 1, Actionable.MODULATE, null);
-        var id = box.get(ModCoreDataComponents.STORAGE_UUID);
+        var id = CellWrapperHelper.storageId(box);
         var move = IOPortBlockEntity.class.getDeclaredMethod("moveSlot", int.class);
         move.setAccessible(true);
         check(!(boolean) move.invoke(port, 0) && inv.getStackInSlot(0) == box, "输出区已满仍移走输入");
-        check(id.equals(box.get(ModCoreDataComponents.STORAGE_UUID)) && ItemContentsStorage.get().has(id), "提前清理");
+        check(id.equals(CellWrapperHelper.storageId(box)) && ItemContentsStorage.get().has(id), "提前清理");
         check(CellSummaryHelper.snapshot(box).totalCount() == 0, "输出阻塞时提示未更新");
         for (int i = 6; i < 12; i++) inv.extractItem(i, 1, false);
         check(ItemStack.matches(moveSlot(port), storage("diamond_chest")), "解除阻塞后未恢复");
@@ -140,13 +170,13 @@ public class TransferChecks {
             var box = storage("diamond_chest");
             if (kind.equals("other")) {
                 // 精妙本体先创建的存储，即使其余数据相同也不能回收。
-                new net.p3pp3rf1y.sophisticatedstorage.item.StackStorageWrapper(box).getInventoryHandler();
+                new net.p3pp3rf1y.sophisticatedstorage.item.StackStorageWrapper(box).ensureContentsUuid();
             }
             var cell = StorageCells.getCellInventory(box, null);
             check(cell.insert(IRON, 1, Actionable.MODULATE, null) == 1, "构造受保护库存");
             check(cell.extract(IRON, 1, Actionable.MODULATE, null) == 1, "清空受保护库存");
             cell.persist();
-            var id = box.get(ModCoreDataComponents.STORAGE_UUID);
+            var id = CellWrapperHelper.storageId(box);
             var raw = ItemContentsStorage.get().getStorageContents(id).orElseThrow();
             switch (kind) {
                 case "locked" -> StorageBlockItem.setLocked(box, true);
@@ -163,7 +193,7 @@ public class TransferChecks {
             if (kind.equals("upgrade")) {
                 check(CellSummaryHelper.snapshot(box).maxPerSlot() > 64, "堆叠升级容量没有更新");
             }
-            check(id.equals(box.get(ModCoreDataComponents.STORAGE_UUID)) && ItemContentsStorage.get().has(id),
+            check(id.equals(CellWrapperHelper.storageId(box)) && ItemContentsStorage.get().has(id),
                     "误清理：" + kind);
         }
         System.out.println("SC_CHECK PASS protected storage");
@@ -203,8 +233,8 @@ public class TransferChecks {
         var pos = new BlockPos(2, 2, 3);
         var drive = (DriveBlockEntity) h.getBlockEntity(pos);
         var box = storage("diamond_chest");
-        box.set(DataComponents.CUSTOM_NAME, Component.literal("test"));
-        CustomData.update(DataComponents.CUSTOM_DATA, box, tag -> tag.putString("other_mod", "keep"));
+        box.setHoverName(Component.literal("test"));
+        box.getOrCreateTag().putString("other_mod", "keep");
         new SophisticatedCellWorkbenchItem(box).getConfigInventory(box).setStack(0, new GenericStack(IRON, 1));
         var original = box.copy();
         drive.getInternalInventory().setItemDirect(0, box);
@@ -221,8 +251,8 @@ public class TransferChecks {
         moveSlot(port);
         var out = inv.extractItem(6, 1, false);
         check(ItemStack.matches(original, out), "同配置空箱不可堆叠，或自定义数据丢失");
-        h.setBlock(pos, AEBlocks.ME_CHEST.block());
-        var chest = (MEChestBlockEntity) h.getBlockEntity(pos);
+        h.setBlock(pos, AEBlocks.CHEST.block());
+        var chest = (ChestBlockEntity) h.getBlockEntity(pos);
         chest.setCell(out);
         var real = StorageCells.getCellInventory(chest.getCell(), null);
         check(real.insert(IRON, 25, Actionable.MODULATE, null) == 25, "ME 箱子复用");

@@ -34,13 +34,13 @@ public abstract class InventoryIndexMixin implements CellItemIndex.Owner {
     }
 
     // 精妙批量写入绕过 onContentsChanged，变更以实际写入的键集为准，而非通知列表。
-    @Inject(method = "setSlotStacks", at = @At("HEAD"), require = 0)
+    @Inject(method = "setSlotStacks", at = @At("HEAD"))
     private void sophisticatedCells$batch(Map<Integer, ItemStack> stacks, Set<Integer> slots, CallbackInfo ci) {
         if (sophisticatedCells$index != null) stacks.keySet().forEach(sophisticatedCells$index::changed);
     }
 
     @Inject(method = {"setSize", "changeSlots", "onInit", "onFilterItemsChanged", "setBaseSlotLimit",
-            "deserializeNBT(Lnet/minecraft/core/HolderLookup$Provider;Lnet/minecraft/nbt/CompoundTag;)V"},
+            "deserializeNBT(Lnet/minecraft/nbt/CompoundTag;)V"},
             at = @At("HEAD"))
     private void sophisticatedCells$reset(CallbackInfo ci) {
         sophisticatedCells$index = null;

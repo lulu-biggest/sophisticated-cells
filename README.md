@@ -2,9 +2,11 @@
 
 # 精妙元件 · Sophisticated-Cells
 
+**Minecraft 1.20.1 · Forge · Java 17**
+
 **简体中文** · [English](README_en.md)
 
-[下载模组](https://github.com/lulu-biggest/sophisticated-cells/releases/latest) · [更新日志](CHANGELOG.md) · [反馈问题](https://github.com/lulu-biggest/sophisticated-cells/issues)
+[下载模组](https://github.com/lulu-biggest/sophisticated-cells/releases) · [更新日志](CHANGELOG.md) · [反馈问题](https://github.com/lulu-biggest/sophisticated-cells/issues)
 
 **把精妙背包、箱子或木桶直接插进 ME 驱动器，当作 AE2 存储元件使用。** 不用接存储总线，也不用为每个容器额外占用频道。
 
@@ -48,20 +50,29 @@
 
 ## 安装
 
-适用于 **Minecraft 1.21.1**，需要 **NeoForge 21.1.229** 或更高的 21.1 系列版本。
+本分支仅适用于 **Minecraft 1.20.1 + Forge 47.4.10 或更高的 47.x 版本**。请使用 Java 17，勿与 NeoForge 1.21.1 版混装。
 
-| 必需模组 | 最低版本 |
+| 必需模组 | 测试版本 |
 | --- | --- |
-| [应用能源 2（AE2）](https://modrinth.com/mod/ae2) | 19.2.18 |
-| [精妙存储（Sophisticated Storage）](https://modrinth.com/mod/sophisticated-storage) | 1.6.16 |
-| [精妙背包（Sophisticated Backpacks）](https://modrinth.com/mod/sophisticated-backpacks) | 3.26.20 |
+| [应用能源 2（AE2）](https://modrinth.com/mod/ae2) | 15.4.12 |
+| [精妙存储（Sophisticated Storage）](https://modrinth.com/mod/sophisticated-storage) | 1.5.32.2285 |
+| [精妙背包（Sophisticated Backpacks）](https://modrinth.com/mod/sophisticated-backpacks) | 3.26.27.2293 |
+| [精妙核心（Sophisticated Core）](https://modrinth.com/mod/sophisticated-core) | 1.5.50.2543 |
+| [GuideME](https://modrinth.com/mod/guideme) | 20.1.15 |
 
-将精妙元件的 JAR 文件和上表中的模组放入游戏实例的 `mods/` 目录。手动安装时，请一并检查 [精妙核心](https://modrinth.com/mod/sophisticated-core) 和 [GuideME](https://modrinth.com/mod/guideme) 等依赖。多人游戏需要在客户端和服务端都安装。
+将精妙元件的 JAR 文件和上表中的模组放入游戏实例的 `mods/` 目录。多人游戏需要在客户端和服务端都安装。
 
 <details>
 <summary>从源码构建</summary>
 
-使用 JDK 21，在项目根目录运行 `./gradlew build`（Windows PowerShell：`.\gradlew.bat build`）。生成的 JAR 位于 `build/libs/`。运行 `runClient` 或 `runServer` 任务可启动开发环境。
+安装 JDK 17 和 JDK 21。使用 JDK 21 启动 Gradle，游戏及模组使用 Java 17。在项目根目录运行 `./gradlew build`（Windows PowerShell：`.\gradlew.bat build`）。生成的 JAR 位于 `build/libs/`。运行 `runClient` 或 `runServer` 任务可启动开发环境。
+
+独立回归测试（不进入正式 JAR）:
+
+```sh
+./gradlew -I gametest/check.gradle runScCheck
+./gradlew -I gametest/client.gradle runScClient
+```
 
 </details>
 

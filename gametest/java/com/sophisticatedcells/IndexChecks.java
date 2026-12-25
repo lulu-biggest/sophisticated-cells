@@ -12,7 +12,6 @@ import com.sophisticatedcells.cell.CellItemIndex;
 import com.sophisticatedcells.util.CellSummaryHelper;
 import com.sophisticatedcells.util.CellWrapperHelper;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -20,8 +19,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler;
 
 import java.util.ArrayList;
@@ -106,7 +105,7 @@ public class IndexChecks {
         Arrays.fill(slots, ItemStack.EMPTY);
         slots[0] = IRON.toStack(1);
         var named = IRON.toStack(1);
-        named.set(DataComponents.CUSTOM_NAME, Component.literal("不能与普通铁锭合并"));
+        named.setHoverName(Component.literal("不能与普通铁锭合并"));
         var keys = List.of(IRON, GOLD, AEItemKey.of(named), AEItemKey.of(Items.STONE));
         var random = new Random(72412);
         for (int step = 0; step < 512; step++) {

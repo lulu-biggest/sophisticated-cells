@@ -1,9 +1,7 @@
 package com.sophisticatedcells.util;
 
-import appeng.api.config.FuzzyMode;
-import appeng.api.ids.AEComponents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
@@ -18,21 +16,21 @@ public final class DoubleChestCells {
 
     /** 只挂在即将移除的方块实体上，不进存档、不按坐标缓存。 */
     public interface PendingDrop {
-        void sophisticatedCells$rememberOtherSide(DataComponentMap data);
-        DataComponentMap sophisticatedCells$otherSide();
+        void sophisticatedCells$rememberOtherSide(CompoundTag data);
+        CompoundTag sophisticatedCells$otherSide();
     }
 
-    public static boolean configured(DataComponentMap data) {
-        if (data.getOrDefault(AEComponents.STORAGE_CELL_FUZZY_MODE, FuzzyMode.IGNORE_ALL) != FuzzyMode.IGNORE_ALL) {
-            return true;
-        }
-        var cards = data.get(AEComponents.UPGRADES);
-        return cards != null && cards.nonEmptyItems().iterator().hasNext() || CellSummaryHelper.hasPartition(data);
+    public static CompoundTag cellData(net.minecraft.world.level.block.entity.BlockEntity entity) {
+        return entity.getPersistentData().getCompound(CellData.KEY);
     }
 
-    public static DataComponentMap cellData(DataComponentMap data) {
-        return data.filter(type -> type == AEComponents.STORAGE_CELL_CONFIG_INV
-                || type == AEComponents.STORAGE_CELL_FUZZY_MODE || type == AEComponents.UPGRADES);
+    public static boolean configured(net.minecraft.world.level.block.entity.BlockEntity entity) {
+        return !cellData(entity).isEmpty();
+    }
+
+    public static boolean configured(net.minecraft.world.item.ItemStack stack) {
+        var config = CellData.read(stack);
+        return config != null && !config.isEmpty();
     }
 
     /** 核对方块、朝向和左右关系，避免把相邻的独立箱子当成另一半。 */
@@ -51,12 +49,12 @@ public final class DoubleChestCells {
     }
 
     public static boolean conflict(ChestBlockEntity chest, @Nullable ChestBlockEntity other) {
-        return other != null && configured(chest.components()) && configured(other.components());
+        return other != null && configured(chest) && configured(other);
     }
 
-    public static DataComponentMap forWholeDrop(ChestBlockEntity chest) {
-        if (configured(chest.components())) {
-            return cellData(chest.components());
+    public static CompoundTag forWholeDrop(ChestBlockEntity chest) {
+        if (configured(chest)) {
+            return cellData(chest);
         }
         var snapshot = ((PendingDrop) chest).sophisticatedCells$otherSide();
         if (!snapshot.isEmpty()) {
@@ -66,10 +64,10 @@ public final class DoubleChestCells {
         Level level = chest.getLevel();
         if (level != null && level.getBlockEntity(chest.getBlockPos()) == chest) {
             var other = partner(level, chest.getBlockPos(), chest.getBlockState());
-            if (other != null && configured(other.components())) {
-                return cellData(other.components());
+            if (other != null && configured(other)) {
+                return cellData(other);
             }
         }
-        return DataComponentMap.EMPTY;
+        return new CompoundTag();
     }
 }

@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * （箱子/木桶）直接返回 false（因为精妙默认不支持箱子/木桶的物品形态存储）。
  * 这里让箱子/木桶作为元件使用时允许所有物品，潜影盒仍走原逻辑。
  */
-@Mixin(StackStorageWrapper.class)
+@Mixin(value = StackStorageWrapper.class, remap = false)
 public abstract class StackStorageWrapperMixin {
 
     @Accessor("storageStack")

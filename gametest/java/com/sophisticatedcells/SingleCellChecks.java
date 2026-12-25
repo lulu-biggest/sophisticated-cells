@@ -2,7 +2,7 @@ package com.sophisticatedcells;
 
 import appeng.api.config.Actionable;
 import appeng.api.config.FuzzyMode;
-import appeng.api.ids.AEComponents;
+import com.sophisticatedcells.util.CellData;
 import appeng.api.inventories.ISegmentedInventory;
 import appeng.api.inventories.InternalInventory;
 import appeng.api.stacks.AEFluidKey;
@@ -15,7 +15,7 @@ import appeng.api.storage.cells.StorageCell;
 import appeng.blockentity.misc.CellWorkbenchBlockEntity;
 import appeng.blockentity.storage.DriveBlockEntity;
 import appeng.blockentity.storage.IOPortBlockEntity;
-import appeng.blockentity.storage.MEChestBlockEntity;
+import appeng.blockentity.storage.ChestBlockEntity;
 import appeng.core.definitions.AEBlocks;
 import appeng.core.definitions.AEItems;
 import appeng.menu.AEBaseMenu;
@@ -23,13 +23,12 @@ import appeng.menu.SlotSemantics;
 import appeng.menu.implementations.CellWorkbenchMenu;
 import appeng.menu.implementations.DriveMenu;
 import appeng.menu.implementations.IOPortMenu;
-import appeng.menu.implementations.MEChestMenu;
+import appeng.menu.implementations.ChestMenu;
 import com.sophisticatedcells.upgrade.SophisticatedCellWorkbenchItem;
 import com.sophisticatedcells.util.CellCards;
 import com.sophisticatedcells.util.CellSummaryHelper;
 import com.sophisticatedcells.util.CellWrapperHelper;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -39,11 +38,9 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.p3pp3rf1y.sophisticatedstorage.item.ChestBlockItem;
 
 @GameTestHolder
@@ -61,7 +58,7 @@ public class SingleCellChecks {
     }
 
     private static Slot firstHotbarSlot(AEBaseMenu menu) {
-        return menu.slots.stream().filter(s -> menu.isPlayerSideSlot(s) && s.getContainerSlot() == 0)
+        return menu.slots.stream().filter(s -> s.container == menu.getPlayerInventory() && s.getContainerSlot() == 0)
                 .findFirst().orElseThrow();
     }
 
@@ -161,22 +158,22 @@ public class SingleCellChecks {
         var menu = new DriveMenu(4, player.getInventory(), drive);
         var cells = drive.getInternalInventory();
         var slots = menu.getSlots(SlotSemantics.STORAGE_CELL);
-        checkMenu(player, menu, slots.getFirst(), cells, 0);
+        checkMenu(player, menu, slots.get(0), cells, 0);
 
         // 混装时跳过已有的 AE2 元件，模拟与实际插入均只接受一件。
-        var handler = drive.getExposedItemHandler(drive.getTop());
+        var handler = drive.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, drive.getTop()).resolve().orElseThrow();
         var nativeCell = AEItems.ITEM_CELL_1K.stack();
         check(handler.insertItem(0, nativeCell.copy(), false).isEmpty(), "驱动器无法装入原生元件");
         var boxes = storage("chest", 64);
         check(ItemStack.matches(handler.insertItem(0, boxes, false), boxes)
-                && ItemStack.matches(slots.getFirst().getItem(), nativeCell), "整叠覆盖了原生元件");
+                && ItemStack.matches(slots.get(0).getItem(), nativeCell), "整叠覆盖了原生元件");
         check(handler.insertItem(1, boxes, true).getCount() == 63 && !slots.get(1).hasItem(), "驱动器对外模拟");
         check(handler.insertItem(1, boxes, false).getCount() == 63 && boxes.getCount() == 64
                 && slots.get(1).getItem().getCount() == 1, "驱动器对外拆分");
         var source = firstHotbarSlot(menu);
         source.set(boxes.copy());
         menu.clicked(source.index, 0, ClickType.QUICK_MOVE, player);
-        check(ItemStack.matches(slots.getFirst().getItem(), nativeCell)
+        check(ItemStack.matches(slots.get(0).getItem(), nativeCell)
                 && ItemStack.matches(slots.get(1).getItem(), storage("chest", 1))
                 && ItemStack.matches(slots.get(2).getItem(), storage("chest", 1))
                 && ItemStack.matches(source.getItem(), storage("chest", 63)), "驱动器混装快移");
@@ -189,7 +186,7 @@ public class SingleCellChecks {
     private static void workbench(Player player, CellWorkbenchBlockEntity bench) {
         var menu = new CellWorkbenchMenu(1, player.getInventory(), bench);
         var cells = bench.getSubInventory(ISegmentedInventory.CELLS);
-        var slot = menu.getSlots(SlotSemantics.STORAGE_CELL).getFirst();
+        var slot = menu.getSlots(SlotSemantics.STORAGE_CELL).get(0);
         checkMenu(player, menu, slot, cells, 0);
         check(bench.getConfig().isEmpty(), "拒绝快移后不应添加白名单");
         var pair = storage("diamond_chest", 2);
@@ -202,9 +199,9 @@ public class SingleCellChecks {
         check(!slot.mayPlace(pair), "槽位意外放行");
         var adapter = new SophisticatedCellWorkbenchItem(pair);
         adapter.setFuzzyMode(pair, FuzzyMode.PERCENT_75);
-        check(!pair.has(AEComponents.STORAGE_CELL_FUZZY_MODE) && adapter.getConfigInventory(pair).size() == 0,
+        check(CellData.read(pair) == null && adapter.getConfigInventory(pair).size() == 0,
                 "仍可编辑整叠的分区或模糊模式");
-        check(pair.getCount() == 2 && !pair.has(AEComponents.UPGRADES), "箱子或卡片数量错误");
+        check(pair.getCount() == 2 && !CellData.hasCards(pair), "箱子或卡片数量错误");
         // 实际通过菜单拆出一件，只在该件上安装和回收一张反向卡。
         cells.setItemDirect(0, ItemStack.EMPTY);
         menu.setCarried(pair);
@@ -219,11 +216,11 @@ public class SingleCellChecks {
             check(!upgrades.insertItem(1, testCard.copy(), false).isEmpty(), "允许安装同种卡两次");
             check(ItemStack.matches(upgrades.extractItem(0, 1, false), testCard), "升级接口未能取回原卡");
         }
-        var cardSlot = menu.getSlots(SlotSemantics.UPGRADE).getFirst();
+        var cardSlot = menu.getSlots(SlotSemantics.UPGRADE).get(0);
         menu.setCarried(card.copy());
         menu.clicked(cardSlot.index, 0, ClickType.PICKUP, player);
         check(menu.getCarried().isEmpty() && ItemStack.matches(upgrades.getStackInSlot(0), card), "无法安装反向卡");
-        check(!pair.has(AEComponents.UPGRADES), "另一箱意外带卡");
+        check(!CellData.hasCards(pair), "另一箱意外带卡");
         var opened = StorageCells.getCellInventory(single, null);
         check(opened != null, "无法打开单件库存");
         // 已创建的适配器或升级仓库也不能在数量异常时继续操作。
@@ -255,7 +252,7 @@ public class SingleCellChecks {
         var iron = AEItemKey.of(Items.IRON_INGOT);
         var gold = AEItemKey.of(Items.GOLD_INGOT);
         var box = storage("diamond_chest", 1);
-        CustomData.update(DataComponents.CUSTOM_DATA, box, tag -> tag.putString("other_mod", "keep"));
+        box.getOrCreateTag().putString("other_mod", "keep");
         int[] saves = {0};
         var cell = StorageCells.getCellInventory(box, () -> saves[0]++);
         var original = box.copy();
@@ -272,7 +269,7 @@ public class SingleCellChecks {
         var bag = new ItemStack(BuiltInRegistries.ITEM.get(
                 ResourceLocation.fromNamespaceAndPath("sophisticatedbackpacks", "backpack")));
         check(!bag.isEmpty(), "无法创建精妙背包");
-        bag.set(DataComponents.CUSTOM_DATA, box.get(DataComponents.CUSTOM_DATA));
+        bag.addTagElement(CellSummaryHelper.ROOT_TAG, CellSummaryHelper.read(box).copy());
         var bagWrapper = CellWrapperHelper.getWrapperForRead(bag);
         check(CellSummaryHelper.forTooltip(bag, bagWrapper).totalCount() == 65, "背包缺少汇总回退");
         bagWrapper.getInventoryHandler().setStackInSlot(0, new ItemStack(Items.GOLD_INGOT, 3));
@@ -281,7 +278,7 @@ public class SingleCellChecks {
         var live = CellSummaryHelper.forTooltip(bag, bagWrapper);
         check(live.totalCount() == 3 && live.usedSlots() == 1, "服务端更新未生效");
         System.out.println("SC_CHECK PASS backpack authoritative summary");
-        check(box.get(DataComponents.CUSTOM_DATA).contains("other_mod"), "覆盖了无关组件");
+        check(box.getTag().contains("other_mod"), "覆盖了无关组件");
         check(!CellSummaryHelper.refresh(box, wrapper), "重复刷新写入了相同汇总");
         check(cell.extract(iron, 65, Actionable.SIMULATE, null) == 65 && saves[0] == 1, "模拟取出");
         long capacity = (long) wrapper.getInventoryHandler().getSlots() * summary.maxPerSlot();
@@ -329,22 +326,23 @@ public class SingleCellChecks {
 
     @GameTest(template = "village/plains/houses/plains_small_house_1", batch = "cell_slots")
     public static void singleCells(GameTestHelper h) {
-        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var player = new net.minecraftforge.common.util.FakePlayer(h.getLevel(),
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "cell-tester"));
         var pos = new BlockPos(2, 2, 2);
         try {
             h.setBlock(pos, AEBlocks.DRIVE.block());
             drive(player, (DriveBlockEntity) h.getBlockEntity(pos));
-            h.setBlock(pos, AEBlocks.ME_CHEST.block());
-            var chest = (MEChestBlockEntity) h.getBlockEntity(pos);
-            var menu = new MEChestMenu(2, player.getInventory(), chest);
-            checkMenu(player, menu, menu.getSlots(SlotSemantics.STORAGE_CELL).getFirst(), chest.getInternalInventory(), 1);
+            h.setBlock(pos, AEBlocks.CHEST.block());
+            var chest = (ChestBlockEntity) h.getBlockEntity(pos);
+            var menu = new ChestMenu(2, player.getInventory(), chest);
+            checkMenu(player, menu, menu.getSlots(SlotSemantics.STORAGE_CELL).get(0), chest.getInternalInventory(), 1);
             check(chest.getInternalInventory().getSlotLimit(0) > 1, "普通输入槽被限制");
             h.setBlock(pos, AEBlocks.IO_PORT.block());
             var port = (IOPortBlockEntity) h.getBlockEntity(pos);
             var ioMenu = new IOPortMenu(3, player.getInventory(), port);
             var io = port.getInternalInventory();
-            checkMenu(player, ioMenu, ioMenu.getSlots(SlotSemantics.MACHINE_INPUT).getFirst(), io, 0);
-            var handler = port.getExposedItemHandler(port.getTop());
+            checkMenu(player, ioMenu, ioMenu.getSlots(SlotSemantics.MACHINE_INPUT).get(0), io, 0);
+            var handler = port.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, port.getTop()).resolve().orElseThrow();
             var full = storage("diamond_chest", 64);
             check(handler.insertItem(0, full, true).getCount() == 63 && io.isEmpty(), "端口对外模拟");
             check(handler.insertItem(0, full, false).getCount() == 63 && full.getCount() == 64, "端口对外输入");

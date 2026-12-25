@@ -1,4 +1,5 @@
 pluginManagement {
+    resolutionStrategy.eachPlugin { if (requested.id.id == 'net.neoforged.moddev.legacyforge') useModule('net.neoforged:moddev-gradle:2.0.148') }
     repositories {
         maven { url = 'https://neoforged.forgecdn.net/releases' }
         maven { url = 'https://plugins.gradle.org/m2/' }

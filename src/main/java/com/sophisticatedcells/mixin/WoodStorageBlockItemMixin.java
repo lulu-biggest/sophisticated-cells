@@ -5,7 +5,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockEntity;
@@ -33,7 +33,7 @@ public abstract class WoodStorageBlockItemMixin {
     private static final String PRESS_FOR_CONTENTS = "item.sophisticatedcore.storage.tooltip.press_for_contents";
     private static final String SHIFT_KEY = "item.sophisticatedcore.storage.tooltip.shift";
 
-    @Inject(method = "getTooltipImage", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getTooltipImage(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Optional;", at = @At("HEAD"), cancellable = true)
     private void soph$getTooltipImage(ItemStack stack, CallbackInfoReturnable<Optional<TooltipComponent>> cir) {
         if (CellWrapperHelper.isUninitializedStorage(stack)) {
             return;
@@ -52,7 +52,7 @@ public abstract class WoodStorageBlockItemMixin {
      * 这里在返回点补齐，packed 的情况原逻辑已加，跳过以免重复。</p>
      */
     @Inject(method = "appendHoverText", at = @At("RETURN"))
-    private void soph$appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
+    private void soph$appendHoverText(ItemStack stack, Level level, List<Component> tooltip,
                                       TooltipFlag flag, CallbackInfo ci) {
         // 原逻辑已在 packed / 有链接端点时添加过提示
         if (CellWrapperHelper.isUninitializedStorage(stack)

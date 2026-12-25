@@ -1,7 +1,7 @@
 package com.sophisticatedcells;
 
 import appeng.api.config.FuzzyMode;
-import appeng.api.ids.AEComponents;
+import com.sophisticatedcells.util.CellData;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
 import appeng.core.definitions.AEItems;
@@ -20,16 +20,15 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.p3pp3rf1y.sophisticatedstorage.Config;
 import net.p3pp3rf1y.sophisticatedstorage.block.ChestBlock;
 import net.p3pp3rf1y.sophisticatedstorage.block.ChestBlockEntity;
@@ -74,9 +73,7 @@ public class DoubleChecks {
 
     private static void expect(ItemStack stack, int flags, String stage) {
         var expected = box(flags);
-        for (var type : java.util.List.of(AEComponents.STORAGE_CELL_CONFIG_INV, AEComponents.STORAGE_CELL_FUZZY_MODE, AEComponents.UPGRADES)) {
-            check(java.util.Objects.equals(expected.get(type), stack.get(type)), stage + ": " + type + " expected " + flags);
-        }
+        check(java.util.Objects.equals(CellData.read(expected), CellData.read(stack)), stage + " expected " + flags);
     }
 
     private ChestBlockEntity chest(BlockPos pos) {
@@ -93,6 +90,8 @@ public class DoubleChecks {
 
     private void pair(int first, int second, boolean join) {
         for (var pos : new BlockPos[]{a, b}) {
+            // Forge 的箱子在检查胶带前会先检查上方是否有方块挡住开盖。
+            level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
             level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
             level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
         }
@@ -108,7 +107,7 @@ public class DoubleChecks {
         player.setItemInHand(HAND, tape);
         player.setShiftKeyDown(true);
         var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
-        level.getBlockState(pos).useItemOn(tape, level, player, HAND, hit);
+        check(level.getBlockState(pos).use(level, player, HAND, hit).consumesAction(), "packing tape interaction");
         player.setShiftKeyDown(false);
         check(chest(a).isPacked() == allowed && chest(b).isPacked() == allowed, "tape "+allowed);
         if (!allowed) check(tape.getDamageValue() == 0, "tape used on conflict");
@@ -126,7 +125,7 @@ public class DoubleChecks {
         player.setItemInHand(HAND, tool);
         var be = chest(pos);
         var block = be.getBlockState().getBlock();
-        var state = block.playerWillDestroy(level, pos, be.getBlockState(), player);
+        var state = be.getBlockState();
         // 覆盖先生成掉落物的路径，以及玩家挖掘时先移除方块的路径。
         if (early) {
             level.destroyBlock(pos, true, player);
@@ -137,8 +136,8 @@ public class DoubleChecks {
         }
         var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2), e->e.getItem().is(block.asItem()));
         check(drops.size() == 1, "drop count "+drops.size());
-        var result = drops.getFirst().getItem().copy();
-        drops.getFirst().discard();
+        var result = drops.get(0).getItem().copy();
+        drops.get(0).discard();
         check(ChestBlockItem.isDoubleChest(result) == whole, "drop kind "+whole);
         if (whole) check(level.isEmptyBlock(a) && level.isEmptyBlock(b), "other half survived");
         return result;
@@ -181,7 +180,7 @@ public class DoubleChecks {
         System.out.println("SC_CHECK PASS both sides, both orders, tape and re-placement");
         // 模拟旧存档：合并后另给第二侧加卡，检查胶带不被消耗且拆分各自保留配置。
         pair(1, 0, true);
-        chest(b).applyComponentsFromItemStack(box(4));
+        chest(b).getPersistentData().put(CellData.KEY, CellData.read(box(4)).copy());
         tape(a, false);
         expect(mine(a, false, false), 1, "legacy split A");
         expect(mine(b, false, false), 4, "legacy split B");
@@ -195,7 +194,7 @@ public class DoubleChecks {
             expect(packed, 7, "auto");
             place(a, packed);
             check(chest(a).getStorageWrapper().getInventoryHandler().getStackInSlot(0).getCount() == 3, "lost items");
-            chest(b).applyComponentsFromItemStack(box(1));
+            chest(b).getPersistentData().put(CellData.KEY, CellData.read(box(1)).copy());
             check(blocked(a) && blocked(b), "legacy auto");
             chest(a).getStorageWrapper().getInventoryHandler().setStackInSlot(0, ItemStack.EMPTY);
             check(!blocked(a) && !blocked(b), "legacy empty");
@@ -210,7 +209,8 @@ public class DoubleChecks {
         var t = new DoubleChecks();
         t.level = h.getLevel();
         t.a = h.absolutePos(new BlockPos(2, 2, 2));
-        t.player = h.makeMockPlayer(GameType.SURVIVAL);
+        t.player = new net.minecraftforge.common.util.FakePlayer(h.getLevel(),
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "cell-tester"));
         t.b = t.a.relative(t.player.getDirection().getClockWise());
         boolean before = Config.COMMON.dropPacked.get();
         Config.COMMON.dropPacked.set(false);

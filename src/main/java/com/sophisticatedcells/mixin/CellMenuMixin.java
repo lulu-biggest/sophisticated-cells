@@ -25,7 +25,7 @@ public abstract class CellMenuMixin {
         return slot.isActive() && !slot.hasItem() && slot.safeInsert(source.copyWithCount(1), 1).isEmpty();
     }
 
-    @Inject(method = "clicked", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "clicked", at = @At("HEAD"), cancellable = true)
     private void sophisticatedCells$clickCell(int index, int button, ClickType type, Player player, CallbackInfo ci) {
         AEBaseMenu menu = (AEBaseMenu) (Object) this;
         if (index < 0 || index >= menu.slots.size()) return;
@@ -56,22 +56,27 @@ public abstract class CellMenuMixin {
     }
 
     /** 每次快移只找第一个空输入槽。没有空位时也不要回退到工作台的分区标记。 */
-    @Inject(method = "quickMoveToOtherSlots", at = @At("HEAD"), cancellable = true, remap = false)
-    private void sophisticatedCells$moveOne(ItemStack stack, boolean fromPlayer,
-                                            CallbackInfoReturnable<ItemStack> cir) {
-        if (!fromPlayer) {
+    @Inject(method = "quickMoveStack", at = @At("HEAD"), cancellable = true)
+    private void sophisticatedCells$moveOne(Player player, int index, CallbackInfoReturnable<ItemStack> cir) {
+        AEBaseMenu menu = (AEBaseMenu) (Object) this;
+        if (menu.isClientSide() || index < 0 || index >= menu.slots.size()) return;
+        Slot source = menu.getSlot(index);
+        ItemStack stack = source.getItem();
+        if (!CellSlotRules.isPlayerSlot(menu, source)) {
             CellSummaryTicker.flush(stack);
             return;
         }
-        AEBaseMenu menu = (AEBaseMenu) (Object) this;
         var target = CellSlotRules.inputFor(menu);
         if (target == null || !CellWrapperHelper.isContainer(stack)) return;
+        // 与 AE2 一样返回空栈，避免原版循环调用快移，把整叠分散到多个槽。
+        cir.setReturnValue(ItemStack.EMPTY);
+        if (!source.isActive() || !source.mayPickup(player)) return;
         for (Slot slot : menu.getSlots(target)) {
             if (sophisticatedCells$insertOne(slot, stack)) {
-                cir.setReturnValue(CellSlotRules.remainder(stack));
+                source.set(CellSlotRules.remainder(stack));
+                menu.broadcastChanges();
                 return;
             }
         }
-        cir.setReturnValue(stack);
     }
 }

@@ -1,15 +1,23 @@
 package com.sophisticatedcells;
 
-import com.sophisticatedcells.util.CellSummaryHelper;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.sophisticatedcells.util.CellData;
 import com.sophisticatedcells.util.DoubleChestCells;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.level.BlockDropsEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraftforge.common.loot.IGlobalLootModifier;
+import net.minecraftforge.common.loot.LootModifier;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.p3pp3rf1y.sophisticatedcore.util.InventoryHelper;
 import net.p3pp3rf1y.sophisticatedstorage.Config;
 import net.p3pp3rf1y.sophisticatedstorage.block.ChestBlock;
@@ -18,48 +26,48 @@ import net.p3pp3rf1y.sophisticatedstorage.block.WoodStorageBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.item.BarrelBlockItem;
 import net.p3pp3rf1y.sophisticatedstorage.item.ChestBlockItem;
 
-/** 精妙重新生成箱桶掉落物时，补回原版放置流程保存在方块实体中的 AE2 元件配置。 */
+/** 精妙重新生成箱桶掉落物时，补回放置时保存在方块实体中的 AE2 元件配置。 */
 @EventBusSubscriber(modid = SophisticatedCells.MODID)
-public final class CellDropHandler {
+public final class CellDropHandler extends LootModifier {
+    public static final DeferredRegister<Codec<? extends IGlobalLootModifier>> REGISTRY =
+            DeferredRegister.create(ForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, SophisticatedCells.MODID);
+    private static final Codec<CellDropHandler> CODEC = RecordCodecBuilder.create(instance ->
+            codecStart(instance).apply(instance, CellDropHandler::new));
 
-    private CellDropHandler() {
+    static {
+        REGISTRY.register("restore_config", () -> CODEC);
     }
 
-    @SubscribeEvent
-    public static void onBlockDrops(BlockDropsEvent event) {
-        if (!(event.getBlockEntity() instanceof WoodStorageBlockEntity storage)) {
-            return;
-        }
-        Item container = event.getState().getBlock().asItem();
-        if (!(container instanceof ChestBlockItem || container instanceof BarrelBlockItem)) {
-            return;
-        }
+    private CellDropHandler(LootItemCondition[] conditions) {
+        super(conditions);
+    }
 
-        // 只认唯一的单件容器，避免自定义掉落表把同一组升级卡复制到多个物品上。
-        ItemEntity target = null;
-        for (ItemEntity drop : event.getDrops()) {
-            ItemStack stack = drop.getItem();
-            if (!stack.is(container)) {
-                continue;
-            }
-            if (target != null || stack.getCount() != 1) {
-                return;
-            }
+    @Override
+    public Codec<? extends IGlobalLootModifier> codec() {
+        return CODEC;
+    }
+
+    @Override
+    protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> drops, LootContext context) {
+        if (!(context.getParamOrNull(LootContextParams.BLOCK_ENTITY) instanceof WoodStorageBlockEntity storage)) {
+            return drops;
+        }
+        Item container = storage.getBlockState().getBlock().asItem();
+        if (!(container instanceof ChestBlockItem || container instanceof BarrelBlockItem)) return drops;
+
+        // 自定义掉落表产生多个箱子时不可复制卡片。
+        ItemStack target = null;
+        for (ItemStack drop : drops) {
+            if (!drop.is(container)) continue;
+            if (target != null || drop.getCount() != 1) return drops;
             target = drop;
         }
-        if (target != null) {
-            ItemStack original = target.getItem();
-            // 以实际掉落物为准：普通拆分只读原侧，整箱才允许从另一侧取配置。
-            var cellData = storage instanceof ChestBlockEntity chest && ChestBlockItem.isDoubleChest(original)
-                    ? DoubleChestCells.forWholeDrop(chest) : DoubleChestCells.cellData(storage.components());
-            if (cellData.isEmpty()) {
-                return;
-            }
-            ItemStack restored = original.copy();
-            restored.applyComponents(cellData.filter(type -> !original.has(type)));
-            CellSummaryHelper.normalizeEmptyStorage(restored);
-            target.setItem(restored);
+        if (target != null && CellData.read(target) == null) {
+            var data = storage instanceof ChestBlockEntity chest && ChestBlockItem.isDoubleChest(target)
+                    ? DoubleChestCells.forWholeDrop(chest) : DoubleChestCells.cellData(storage);
+            if (!data.isEmpty()) CellData.set(target, data.copy());
         }
+        return drops;
     }
 
     /** 在精妙搬运库存之前拦截旧存档中的冲突整箱掉落。普通拆分不改变精妙的行为。 */

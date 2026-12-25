@@ -16,7 +16,6 @@ import net.minecraft.world.item.Items;
 
 import java.lang.management.ManagementFactory;
 import java.util.Arrays;
-import java.util.IdentityHashMap;
 import java.util.Locale;
 
 import static appeng.api.config.Actionable.MODULATE;
@@ -111,10 +110,8 @@ final class TransferBench {
         var source = StorageCells.getCellInventory(stack, null);
         expect(source.insert(STONE, filler, MODULATE, null), filler);
         source.persist();
-        var openedCells = new IdentityHashMap<ItemStack, SophisticatedStorageCell>();
         measure("port-reopen", 100, () -> {
             var opened = (SophisticatedStorageCell) StorageCells.getCellInventory(input.getStackInSlot(0), null);
-            opened.reusePortWrapper(openedCells);
             expect(opened.getAvailableStacks().get(STONE), filler);
             pair(opened, 1);
             opened.persist();

@@ -1,11 +1,11 @@
 package com.sophisticatedcells.mixin;
 
 import com.sophisticatedcells.util.CellSummaryHelper;
+import com.sophisticatedcells.util.CellWrapperHelper;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import net.p3pp3rf1y.sophisticatedcore.client.render.ClientStorageContentsTooltipBase;
-import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -37,7 +37,7 @@ public abstract class CellPreviewMixin {
         else if (this instanceof StoragePreviewAccessor box) stack = box.sophisticatedCells$storageItem();
         else return;
 
-        var id = stack.get(ModCoreDataComponents.STORAGE_UUID);
+        var id = CellWrapperHelper.storageId(stack);
         if (id == null) return;
         var summary = CellSummaryHelper.snapshot(stack);
         if (summary == null) return;

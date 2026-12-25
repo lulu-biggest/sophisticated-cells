@@ -1,11 +1,11 @@
 package com.sophisticatedcells.upgrade;
 
 import appeng.api.upgrades.IUpgradeInventory;
-import appeng.api.upgrades.UpgradeInventories;
 import appeng.core.definitions.AEItems;
 import com.sophisticatedcells.CellSummaryTicker;
+import com.sophisticatedcells.util.CellData;
 import com.sophisticatedcells.util.CellWrapperHelper;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -34,8 +34,8 @@ import net.p3pp3rf1y.sophisticatedstorage.item.StorageBlockItem;
  * 若把精妙槽位排在前面，下界合金背包的 7 个精妙槽会让卡槽落在 7/8/9，
  * 只有 7 号可见，导致只能装 1 张 AE2 卡。卡槽前置后 3 张卡始终可见。</p>
  *
- * <p>精妙升级存在容器自身 NBT 的精妙升级仓里；三张 AE2 卡存在 AE2 标准的
- * {@code UPGRADES} 数据组件里，两者互不干扰。</p>
+ * <p>精妙升级存在容器自身 NBT 的精妙升级仓里；三张 AE2 卡保存在
+ * {@link CellData} 的独立 NBT 标签中，两者互不干扰。</p>
  */
 public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
 
@@ -52,7 +52,7 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
     private final TagKey<Item> upgradeTag;
     /** 精妙真实存储类型（chest/barrel/limited_barrel/backpack），用于数量限制。 */
     private final String storageType;
-    /** AE2 卡仓库（懒加载，存在容器物品的 UPGRADES 组件里）。 */
+    /** AE2 卡仓库（懒加载，与精妙升级分开保存）。 */
     private IUpgradeInventory cardInventory;
 
     public SophisticatedUpgradeInventory(ItemStack containerStack, TagKey<Item> upgradeTag, String storageType) {
@@ -61,7 +61,7 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
         this.storageType = storageType;
         preview = CellWrapperHelper.isUninitializedStorage(containerStack);
         if (preview) {
-            // 精妙读取槽数时会补写默认组件，所以只让它操作副本。
+            // 精妙读取槽数时会补写默认标签，所以只让它操作副本。
             initialSlots = StorageBlockItem.getNumberOfUpgradeSlots(containerStack.copy());
         } else {
             storageWrapper = CellWrapperHelper.getWrapper(containerStack);
@@ -111,7 +111,7 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
 
     private IUpgradeInventory cards() {
         if (cardInventory == null) {
-            cardInventory = UpgradeInventories.forItem(containerStack, CARD_SLOTS);
+            cardInventory = CellData.cards(containerStack);
         }
         return cardInventory;
     }
@@ -124,9 +124,9 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
         if (index < 0 || index >= CARD_SLOTS) {
             return false;
         }
-        boolean isCard = AEItems.FUZZY_CARD.is(stack)
-                || AEItems.INVERTER_CARD.is(stack)
-                || AEItems.VOID_CARD.is(stack);
+        boolean isCard = AEItems.FUZZY_CARD.isSameAs(stack)
+                || AEItems.INVERTER_CARD.isSameAs(stack)
+                || AEItems.VOID_CARD.isSameAs(stack);
         if (!isCard) {
             return false;
         }
@@ -174,6 +174,7 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
             int index = cardIndex(slot);
             if (index < CARD_SLOTS) {
                 cards().setItemDirect(index, stack);
+                CellData.saveCards(containerStack, cards());
             }
             return;
         }
@@ -194,13 +195,15 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
             if (index >= CARD_SLOTS || !isValidCardForSlot(index, stack)) {
                 return stack;
             }
-            return cards().insertItem(index, stack, simulate);
+            var rest = cards().insertItem(index, stack, simulate);
+            if (!simulate && rest.getCount() < stack.getCount()) CellData.saveCards(containerStack, cards());
+            return rest;
         }
         int s = sophIndex(slot);
         if (s < 0 || s >= sophSlots() || stack.isEmpty()) {
             return stack;
         }
-        if (preview && !simulate && !isItemValid(slot, stack)) {
+        if (!isItemValid(slot, stack)) {
             return stack;
         }
         var remainder = wrapper(!simulate).getUpgradeHandler().insertItem(s, stack, simulate);
@@ -217,7 +220,9 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
         }
         if (isCardSlot(slot)) {
             int index = cardIndex(slot);
-            return index < CARD_SLOTS ? cards().extractItem(index, amount, simulate) : ItemStack.EMPTY;
+            var card = cards().extractItem(index, amount, simulate);
+            if (!simulate && !card.isEmpty()) CellData.saveCards(containerStack, cards());
+            return card;
         }
         int s = sophIndex(slot);
         if (preview || s < 0 || s >= sophSlots()) return ItemStack.EMPTY;
@@ -255,8 +260,10 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
                 && !(item instanceof InfinityUpgradeItem)) {
             return false;
         }
-        // 箱子与背包的升级各自独立，用专属标签区分
-        if (!stack.is(upgradeTag)) {
+        // Forge 1.20.1 的精妙存储没有附带 upgrade 标签，背包的标签也只有睡袋。
+        // 本体升级按注册命名空间归属，第三方升级仍需显式加入对应容器的标签。
+        if (!stack.is(upgradeTag)
+                && !BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(upgradeTag.location().getNamespace())) {
             return false;
         }
         if (item instanceof IUpgradeItem upgrade) {
@@ -265,7 +272,7 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
             if (!withinCountLimit(upgrade)) {
                 return false;
             }
-            return upgrade.canAddUpgradeTo(wrapper(false), stack, false, false).successful();
+            return upgrade.canAddUpgradeTo(wrapper(false), stack, false, false).isSuccessful();
         }
         return false;
     }
@@ -349,12 +356,12 @@ public final class SophisticatedUpgradeInventory implements IUpgradeInventory {
     }
 
     @Override
-    public void readFromNBT(CompoundTag tag, String key, HolderLookup.Provider registries) {
+    public void readFromNBT(CompoundTag tag, String key) {
         // 精妙升级与 AE2 卡各自持久化在物品上，无需在此读写
     }
 
     @Override
-    public void writeToNBT(CompoundTag tag, String key, HolderLookup.Provider registries) {
+    public void writeToNBT(CompoundTag tag, String key) {
         // 同上
     }
 }

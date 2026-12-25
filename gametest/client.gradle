@@ -1,0 +1,23 @@
+// 只在独立的客户端里检查面板、提示和指南。任一断言失败时 Gradle 也应失败。
+gradle.beforeProject { p ->
+    p.plugins.withId('net.neoforged.moddev.legacyforge') {
+        p.layout.buildDirectory.set(p.file('build/sc-client'))
+        p.sourceSets.main.java.destinationDirectory.set(p.layout.buildDirectory.dir('classes/java/main'))
+        p.sourceSets.main.java.srcDir(p.file('gametest/client'))
+        p.legacyForge.runs.create('scClient') {
+            client()
+            gameDirectory = p.file('build/sc-client/client-run')
+            programArgument '--width'
+            programArgument '500'
+            programArgument '--height'
+            programArgument '320'
+        }
+        p.tasks.matching { it.name == 'runScClient' }.configureEach {
+            def marker = p.file('build/sc-client/client-run/check-passed')
+            doFirst { marker.delete() }
+            doLast {
+                if (!marker.isFile()) throw new GradleException('客户端检查未通过，请查看 SC_CLIENT 日志。')
+            }
+        }
+    }
+}

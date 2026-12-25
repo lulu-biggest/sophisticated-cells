@@ -1,90 +1,60 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.148'
 }
-
-version = mod_version
 group = mod_group_id
+version = mod_version
+base { archivesName = "${mod_id}-forge-${minecraft_version}" }
+java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
 
-base {
-    archivesName = mod_id
-}
-
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
     }
 }
 
-repositories {
-    // AE2 发布在 Maven Central（group: org.appliedenergistics）
-    mavenCentral()
+// 仅供开发运行使用；GuideME 首次加载的兼容处理不进入正式 JAR。
+sourceSets {
+    dev { compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output }
+}
 
-    // 精妙系列与 GuideME 通过 Modrinth Maven 获取
-    exclusiveContent {
-        forRepository {
-            maven {
-                name = 'Modrinth'
-                url = 'https://api.modrinth.com/maven'
-            }
-        }
-        filter {
-            includeGroup 'maven.modrinth'
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
+    runs {
+        client { client(); gameDirectory = file('run') }
+        server { server(); gameDirectory = file('run-server'); programArgument '--nogui' }
+    }
+    mods {
+        sophisticated_cells {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.dev
         }
     }
 }
 
 dependencies {
-    // 应用能源 2（提供 ICellHandler / StorageCell 等 API）
-    implementation 'org.appliedenergistics:appliedenergistics2:19.2.20'
-
-    // GuideME：AE2 的游戏内指南书框架，本模组用它提供指南
-    implementation 'maven.modrinth:guideme:QeYKsstN'
-
-    // 精妙三件套：容器本体、升级系统、背包
-    implementation 'maven.modrinth:sophisticated-core:rgBL8ySN'
-    implementation 'maven.modrinth:sophisticated-storage:Nvhhh8x5'
-    implementation 'maven.modrinth:sophisticated-backpacks:8YikAvYD'
+    modImplementation 'maven.modrinth:ae2:QRpVsqDI'
+    modImplementation 'maven.modrinth:guideme:i7Tp1AHw'
+    modImplementation 'maven.modrinth:sophisticated-core:IW9FvZxV'
+    modImplementation 'maven.modrinth:sophisticated-storage:xxoRA6Bh'
+    modImplementation 'maven.modrinth:sophisticated-backpacks:WVSWWqHW'
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
-neoForge {
-    version = project.neo_version
-
-    runs {
-        client {
-            client()
-            gameDirectory = file('run')
-        }
-        server {
-            server()
-            gameDirectory = file('run-server')
-            programArgument '--nogui'
-        }
-        configureEach {
-            systemProperty 'forge.logging.markers', 'REGISTRIES'
-            logLevel = org.slf4j.event.Level.DEBUG
-        }
-    }
-
-    mods {
-        sophisticated_cells {
-            sourceSet sourceSets.main
-        }
-    }
+mixin {
+    add sourceSets.main, 'sophisticated_cells.refmap.json'
+    config 'sophisticated_cells.mixins.json'
 }
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
+tasks.named('jar', Jar) {
+    manifest.attributes('MixinConfigs': 'sophisticated_cells.mixins.json')
 }
-
-tasks.named('processResources', ProcessResources).configure {
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.named('processResources', ProcessResources) {
     inputs.property 'mod_version', mod_version
-    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
-        expand 'mod_id': mod_id,
-               'mod_version': mod_version,
-               'mod_name': mod_name,
-               'mod_authors': mod_authors,
-               'mod_description': mod_description,
-               'mod_license': mod_license
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand 'mod_id': mod_id, 'mod_version': mod_version, 'mod_name': mod_name,
+                'mod_authors': mod_authors, 'mod_description': mod_description, 'mod_license': mod_license
     }
 }

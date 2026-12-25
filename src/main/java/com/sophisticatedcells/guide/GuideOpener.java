@@ -2,8 +2,8 @@ package com.sophisticatedcells.guide;
 
 import guideme.Guide;
 import guideme.PageAnchor;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
  * 隔离对 GuideME 内部 API 的调用。
@@ -21,7 +21,7 @@ final class GuideOpener {
     private GuideOpener() {
     }
 
-    static void open(Guide guide, PageAnchor anchor) {
-        guideme.internal.GuideMEClient.openGuideAtAnchor(guide, anchor);
+    static boolean open(Guide guide, PageAnchor anchor) {
+        return guideme.internal.GuideMEClient.openGuideAtAnchor(guide, anchor);
     }
 }

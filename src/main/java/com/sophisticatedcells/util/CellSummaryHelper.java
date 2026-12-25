@@ -1,16 +1,9 @@
 package com.sophisticatedcells.util;
 
-import appeng.api.config.FuzzyMode;
-import appeng.api.ids.AEComponents;
-import appeng.api.stacks.GenericStack;
 import com.sophisticatedcells.cell.CellItemIndex;
-import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
-import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -18,11 +11,11 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>箱子/木桶的真实内容在服务端 {@code ItemContentsStorage}（按 UUID 键控），
  * 客户端悬浮提示读不到；背包在驱动器里时 NBT 也不会实时同步。
- * 因此这里把已用槽位/数量/流体量写进物品的 {@code CUSTOM_DATA}，由客户端读取。</p>
+ * 因此这里把已用槽位/数量/流体量写进物品的 {@code NBT}，由客户端读取。</p>
  */
 public final class CellSummaryHelper {
 
-    /** CUSTOM_DATA 里的根标签名。 */
+    /** NBT 里的根标签名。 */
     public static final String ROOT_TAG = "sophisticated_cells";
 
     private CellSummaryHelper() {
@@ -96,9 +89,8 @@ public final class CellSummaryHelper {
     }
 
     public static CompoundTag read(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data == null || !data.contains(ROOT_TAG)) return new CompoundTag();
-        return data.copyTag().getCompound(ROOT_TAG);
+        var data = stack.getTagElement(ROOT_TAG);
+        return data == null ? new CompoundTag() : data;
     }
 
     /** 本地精妙库存可能是上次按 Shift 时的缓存，不能用它覆盖服务端给出的零值。 */
@@ -115,13 +107,9 @@ public final class CellSummaryHelper {
 
     /** 只回收本模组在首次实际写入时分配的身份，不能接管精妙或其他模组已有的存储。 */
     static void markCreated(ItemStack stack) {
-        var id = stack.get(ModCoreDataComponents.STORAGE_UUID);
+        var id = CellWrapperHelper.storageId(stack);
         if (id == null) return;
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
-            var data = new CompoundTag();
-            data.putUUID("createdStorage", id);
-            tag.put(ROOT_TAG, data);
-        });
+        stack.getOrCreateTagElement(ROOT_TAG).putUUID("createdStorage", id);
     }
 
     /** 不同步物品明细；Shift 预览仍走精妙自身的内容同步协议。 */
@@ -137,50 +125,17 @@ public final class CellSummaryHelper {
         if (summary.totalSlots() <= 0 || summary.equals(Summary.fromTag(old))) return false;
         var updated = summary.toTag();
         if (old.hasUUID("createdStorage")) updated.putUUID("createdStorage", old.getUUID("createdStorage"));
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.put(ROOT_TAG, updated));
+        stack.addTagElement(ROOT_TAG, updated);
         return true;
     }
 
-    /** 只读分区标记，避免为了判空创建带写回监听器的工作台库存。 */
     public static boolean hasPartition(ItemStack stack) {
-        return hasPartition(stack.getComponents());
+        return CellData.hasPartition(stack);
     }
 
-    public static boolean hasPartition(DataComponentMap components) {
-        var config = components.get(AEComponents.STORAGE_CELL_CONFIG_INV);
-        if (config != null) {
-            for (GenericStack entry : config) {
-                if (entry != null) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * AE2 清空分区后可能留下 63 个 null，卸下最后一张卡后也可能留下空组件。
-     * 只清理没有存储身份的箱桶，不动 UUID、精妙设置和其他模组的自定义数据。
-     * @return 是否为无需读取真实库存的空箱桶
-     */
     public static boolean normalizeEmptyStorage(ItemStack stack) {
-        if (!CellWrapperHelper.isUninitializedStorage(stack)) {
-            return false;
-        }
-        if (stack.has(AEComponents.STORAGE_CELL_CONFIG_INV) && !hasPartition(stack)) {
-            stack.remove(AEComponents.STORAGE_CELL_CONFIG_INV);
-        }
-        var cards = stack.get(AEComponents.UPGRADES);
-        if (cards != null && !cards.nonEmptyItems().iterator().hasNext()) {
-            stack.remove(AEComponents.UPGRADES);
-        }
-        if (stack.get(AEComponents.STORAGE_CELL_FUZZY_MODE) == FuzzyMode.IGNORE_ALL) {
-            stack.remove(AEComponents.STORAGE_CELL_FUZZY_MODE);
-        }
-        var custom = stack.get(DataComponents.CUSTOM_DATA);
-        if (custom != null && custom.contains(ROOT_TAG)) {
-            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(ROOT_TAG));
-        }
+        if (!CellWrapperHelper.isUninitializedStorage(stack)) return false;
+        stack.removeTagKey(ROOT_TAG);
         return true;
     }
 
@@ -190,7 +145,7 @@ public final class CellSummaryHelper {
             return;
         }
         if (normalizeEmptyStorage(stack) || stack.getCount() != 1
-                || !stack.has(ModCoreDataComponents.STORAGE_UUID)) {
+                || CellWrapperHelper.storageId(stack) == null) {
             return;
         }
         try {

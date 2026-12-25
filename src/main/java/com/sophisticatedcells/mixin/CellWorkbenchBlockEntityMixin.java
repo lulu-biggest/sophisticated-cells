@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * 让元件工作台把精妙容器物品当成可编辑元件：{@code getCell()} 对容器物品返回合成适配器。
  */
-@Mixin(CellWorkbenchBlockEntity.class)
+@Mixin(value = CellWorkbenchBlockEntity.class, remap = false)
 public abstract class CellWorkbenchBlockEntityMixin {
 
     @Inject(method = "getCell", at = @At("HEAD"), cancellable = true)

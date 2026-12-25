@@ -1,41 +1,31 @@
 package com.sophisticatedcells.cell;
 
 import appeng.api.config.Actionable;
-import appeng.api.config.FuzzyMode;
 import appeng.api.config.IncludeExclude;
-import appeng.api.ids.AEComponents;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
-import appeng.api.stacks.GenericStack;
 import appeng.api.stacks.KeyCounter;
 import appeng.api.storage.cells.CellState;
 import appeng.api.storage.cells.ISaveProvider;
 import appeng.api.storage.cells.StorageCell;
-import appeng.items.contents.CellConfig;
 import appeng.util.prioritylist.IPartitionList;
 import com.sophisticatedcells.CellSummaryTicker;
 import com.sophisticatedcells.SophisticatedCells;
 import com.sophisticatedcells.util.CellCards;
+import com.sophisticatedcells.util.CellData;
 import com.sophisticatedcells.util.CellSummaryHelper;
 import com.sophisticatedcells.util.CellWrapperHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
-import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
 import net.p3pp3rf1y.sophisticatedcore.inventory.IInventoryPartHandler;
 import net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler;
-import net.p3pp3rf1y.sophisticatedcore.inventory.StorageWrapperRepository;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeHandler;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.infinity.InfinityUpgradeItem;
-import net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockEntity;
-import net.p3pp3rf1y.sophisticatedstorage.item.StackStorageWrapper;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * 把精妙容器物品（箱子/木桶/背包）包装成 AE2 的 {@link StorageCell}。
@@ -63,22 +53,6 @@ public class SophisticatedStorageCell implements StorageCell {
     public SophisticatedStorageCell(ItemStack stack, ISaveProvider saveProvider) {
         this.stack = stack;
         this.saveProvider = saveProvider;
-    }
-
-    /**
-     * IO 端口每轮都重新打开元件。箱桶重复 fromStack 会触发 load 并重建库存。
-     * 仅借用同一端口、同一输入物品仍有效的真实包装器，不缓存过滤结果或预览副本。
-     */
-    public void reusePortWrapper(Map<ItemStack, SophisticatedStorageCell> inputs) {
-        if (!CellWrapperHelper.isStorageBlock(stack) || StorageBlockEntity.hasLinkedStorageEndpoint(stack)) return;
-        var previous = inputs.put(stack, this);
-        var id = stack.get(ModCoreDataComponents.STORAGE_UUID);
-        if (id != null && previous != null && previous.wrapper instanceof StackStorageWrapper existing
-                && id.equals(existing.getContentsUuid().orElse(null))
-                && StorageWrapperRepository.getExistingStorageWrapper(stack, StackStorageWrapper.class)
-                        .orElse(null) == existing) {
-            wrapper = existing;
-        }
     }
 
     private boolean hasNoStorage() {
@@ -233,21 +207,16 @@ public class SophisticatedStorageCell implements StorageCell {
         return false;
     }
 
-    private ItemContainerContents cachedUpgrades;
-    private List<GenericStack> cachedPartition;
-    private FuzzyMode cachedFuzzyMode;
+    private CompoundTag cachedConfig;
     private CellCards cards;
     private IPartitionList partitionList;
     private IncludeExclude partitionMode;
 
-    /** 只比较三个配置组件，不因库存数量或悬浮汇总变化重建 AE2 匹配器。 */
+    /** 存取数量及悬浮汇总变化时不重建分区。 */
     private void updateFilter() {
-        var upgrades = stack.get(AEComponents.UPGRADES);
-        var partition = stack.get(AEComponents.STORAGE_CELL_CONFIG_INV);
-        var mode = stack.getOrDefault(AEComponents.STORAGE_CELL_FUZZY_MODE, FuzzyMode.IGNORE_ALL);
-        if (partitionList != null && cachedUpgrades == upgrades && cachedPartition == partition
-                && cachedFuzzyMode == mode) return;
-
+        var config = CellData.read(stack);
+        if (partitionList != null && cachedConfig == config) return;
+        var mode = CellData.mode(stack);
         cards = CellCards.read(stack);
         var builder = IPartitionList.builder();
         if (cards.fuzzy()) {
@@ -255,13 +224,11 @@ public class SophisticatedStorageCell implements StorageCell {
         }
         // 没有标记时不为每个空箱构造 63 格的工作台库存。
         if (CellSummaryHelper.hasPartition(stack)) {
-            builder.addAll(CellConfig.create(stack).keySet());
+            builder.addAll(CellData.partition(stack).keySet());
         }
         partitionList = builder.build();
         partitionMode = cards.inverted() ? IncludeExclude.BLACKLIST : IncludeExclude.WHITELIST;
-        cachedUpgrades = upgrades;
-        cachedPartition = partition;
-        cachedFuzzyMode = mode;
+        cachedConfig = config;
     }
 
     private boolean containsFluid(AEFluidKey key) {
@@ -332,7 +299,7 @@ public class SophisticatedStorageCell implements StorageCell {
 
     private CellItemIndex index(InventoryHandler inv) {
         // 未初始化的预览副本和真实库存严格隔离，不能为了模拟操作分配存储身份。
-        if (wrapper == null || stack.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)) return null;
+        if (wrapper == null || CellWrapperHelper.isLinked(stack)) return null;
         return CellItemIndex.get(inv, baseStackMultiplier(), true);
     }
 

@@ -2,9 +2,11 @@
   "required": true,
   "minVersion": "0.8.5",
   "package": "com.sophisticatedcells.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "sophisticated_cells.refmap.json",
   "mixins": [
     "ChestBlockMixin",
+    "WoodStorageMixin",
     "ChestBlockEntityMixin",
     "MEChestCellAccessor",
     "IOPortInputMixin",

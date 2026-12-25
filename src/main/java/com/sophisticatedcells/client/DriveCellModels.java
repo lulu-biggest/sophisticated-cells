@@ -2,18 +2,17 @@ package com.sophisticatedcells.client;
 
 import appeng.api.client.StorageCellModels;
 import com.sophisticatedcells.SophisticatedCells;
-import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ModelEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.client.event.ModelEvent;
 
 import java.util.List;
 
 /** ME 驱动器和 ME 箱子共用的元件面板。只按物品 ID 匹配，不创建物品栈或打开库存。 */
-@EventBusSubscriber(modid = SophisticatedCells.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = SophisticatedCells.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class DriveCellModels {
     private static final List<String> TIERS = List.of("", "copper_", "iron_", "gold_", "diamond_", "netherite_");
 
@@ -42,7 +41,7 @@ public final class DriveCellModels {
             } else if (!existing.equals(model)) {
                 return;
             }
-            event.register(ModelResourceLocation.standalone(model));
+            event.register(model);
         });
     }
 }

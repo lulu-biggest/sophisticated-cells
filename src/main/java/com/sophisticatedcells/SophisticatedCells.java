@@ -4,10 +4,9 @@ import appeng.api.upgrades.Upgrades;
 import appeng.core.definitions.AEItems;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedstorage.item.BarrelBlockItem;
 import net.p3pp3rf1y.sophisticatedstorage.item.ChestBlockItem;
@@ -26,11 +25,12 @@ public class SophisticatedCells {
     public static final String MODID = "sophisticated_cells";
     public static final Logger LOGGER = LoggerFactory.getLogger(SophisticatedCells.class);
 
-    public SophisticatedCells(IEventBus modBus, ModContainer container) {
+    public SophisticatedCells(FMLJavaModLoadingContext context) {
+        CellDropHandler.REGISTRY.register(context.getModEventBus());
         SophisticatedCellHandler.register();
         LOGGER.info("[Sophisticated-Cells] registered AE2 cell handler for Sophisticated containers");
 
-        modBus.addListener(this::commonSetup);
+        context.getModEventBus().addListener(this::commonSetup);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
@@ -47,9 +47,9 @@ public class SophisticatedCells {
         int registered = 0;
         for (Item item : BuiltInRegistries.ITEM) {
             if (item instanceof ChestBlockItem || item instanceof BarrelBlockItem || item instanceof BackpackItem) {
-                Upgrades.add(AEItems.FUZZY_CARD.get(), item, 1, "mod.sophisticated_cells.name");
-                Upgrades.add(AEItems.INVERTER_CARD.get(), item, 1, "mod.sophisticated_cells.name");
-                Upgrades.add(AEItems.VOID_CARD.get(), item, 1, "mod.sophisticated_cells.name");
+                Upgrades.add(AEItems.FUZZY_CARD.asItem(), item, 1, "mod.sophisticated_cells.name");
+                Upgrades.add(AEItems.INVERTER_CARD.asItem(), item, 1, "mod.sophisticated_cells.name");
+                Upgrades.add(AEItems.VOID_CARD.asItem(), item, 1, "mod.sophisticated_cells.name");
                 registered++;
             }
         }

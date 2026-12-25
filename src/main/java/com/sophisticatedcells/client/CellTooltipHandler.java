@@ -10,15 +10,12 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
-import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
-import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.stack.StackUpgradeItem;
-import net.p3pp3rf1y.sophisticatedstorage.item.StackStorageWrapper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,22 +47,8 @@ public final class CellTooltipHandler {
         }
     }
 
-    /** 直接调用预览接口，避免每次渲染都反射查找方法。 */
-    private static IStorageWrapper createStoragePreviewWrapper(ItemStack stack) {
-        var registries = ClientRegistryAccess.registries();
-        try {
-            return StackStorageWrapper.fromStackForPreview(registries, stack);
-        } catch (NoSuchMethodError ignored) {
-            // 精妙存储 1.6.16 尚未提供预览接口。
-            return StackStorageWrapper.fromStack(registries, stack);
-        } catch (RuntimeException e) {
-            SophisticatedCells.LOGGER.warn("构建箱桶预览失败，回退到只读库存", e);
-            return StackStorageWrapper.fromStack(registries, stack);
-        }
-    }
-
     private static void appendStorageInfo(List<Component> tooltip, ItemStack stack) {
-        // 普通空箱不用构造库存，客户端仅凭方块类型和原有组件即可计算容量。
+        // 普通空箱不用构造库存，客户端仅凭方块类型和原有标签即可计算容量。
         if (CellWrapperHelper.isUninitializedStorage(stack)) {
             int slots = CellWrapperHelper.getEmptyStorageSlots(stack);
             appendCapacity(tooltip, 0, slots, 0, slots * 64L * CellWrapperHelper.getBaseStackSizeMultiplier(stack));
@@ -76,9 +59,7 @@ public final class CellTooltipHandler {
             appendSummary(tooltip, saved);
             return;
         }
-        IStorageWrapper wrapper = stack.getItem() instanceof BackpackItem
-                ? BackpackWrapper.fromStack(stack)
-                : createStoragePreviewWrapper(stack);
+        IStorageWrapper wrapper = CellWrapperHelper.getWrapperForRead(stack.copy());
 
         var inv = wrapper.getInventoryHandler();
         // 刚进游戏时预览包装器的槽位上限可能尚未按升级算好（初始化顺序问题），

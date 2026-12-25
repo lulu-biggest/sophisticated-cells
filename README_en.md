@@ -2,9 +2,11 @@
 
 # Sophisticated-Cells
 
+**Minecraft 1.20.1 · Forge · Java 17**
+
 [简体中文](README.md) · **English**
 
-[Download](https://github.com/lulu-biggest/sophisticated-cells/releases/latest) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/lulu-biggest/sophisticated-cells/issues)
+[Download](https://github.com/lulu-biggest/sophisticated-cells/releases) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/lulu-biggest/sophisticated-cells/issues)
 
 **Use Sophisticated backpacks, chests, and barrels as AE2 storage cells in an ME Drive.** You don't need a Storage Bus or a separate channel for each container.
 
@@ -48,20 +50,29 @@ You can install one of each AE2 card. In cell mode, only Stack, Tank, and Infini
 
 ## Installation
 
-Requires **Minecraft 1.21.1** and **NeoForge 21.1.229** or a later 21.1 build.
+This branch targets **Minecraft 1.20.1 with Forge 47.4.10 or a newer 47.x build**. Use Java 17. Do not mix it with the NeoForge 1.21.1 build.
 
-| Required mod | Minimum version |
+| Required mod | Tested version |
 | --- | --- |
-| [Applied Energistics 2 (AE2)](https://modrinth.com/mod/ae2) | 19.2.18 |
-| [Sophisticated Storage](https://modrinth.com/mod/sophisticated-storage) | 1.6.16 |
-| [Sophisticated Backpacks](https://modrinth.com/mod/sophisticated-backpacks) | 3.26.20 |
+| [Applied Energistics 2 (AE2)](https://modrinth.com/mod/ae2) | 15.4.12 |
+| [Sophisticated Storage](https://modrinth.com/mod/sophisticated-storage) | 1.5.32.2285 |
+| [Sophisticated Backpacks](https://modrinth.com/mod/sophisticated-backpacks) | 3.26.27.2293 |
+| [Sophisticated Core](https://modrinth.com/mod/sophisticated-core) | 1.5.50.2543 |
+| [GuideME](https://modrinth.com/mod/guideme) | 20.1.15 |
 
-Place the Sophisticated-Cells JAR and the mods above in your instance's `mods/` folder. If installing manually, check that you also have their dependencies, including [Sophisticated Core](https://modrinth.com/mod/sophisticated-core) and [GuideME](https://modrinth.com/mod/guideme). For multiplayer, install the mods on both the client and the server.
+Place the Sophisticated-Cells JAR and the mods above in your instance's `mods/` folder. For multiplayer, install the mods on both the client and the server.
 
 <details>
 <summary>Building from source</summary>
 
-With JDK 21, run `./gradlew build` from the project root (Windows PowerShell: `.\gradlew.bat build`). The JAR is written to `build/libs/`. Use the `runClient` or `runServer` task to launch a development instance.
+Install JDK 17 and JDK 21. Use JDK 21 for Gradle and Java 17 for Minecraft and the mod. Run `./gradlew build` from the project root (Windows PowerShell: `.\gradlew.bat build`). The JAR is written to `build/libs/`. Use the `runClient` or `runServer` task to launch a development instance.
+
+Isolated checks (not packaged in the mod JAR):
+
+```sh
+./gradlew -I gametest/check.gradle runScCheck
+./gradlew -I gametest/client.gradle runScClient
+```
 
 </details>
 

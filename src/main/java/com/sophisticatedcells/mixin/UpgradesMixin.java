@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * 让 AE2 的「升级卡」判断对精妙升级返回 true，
  * 从而使工作台的 UPGRADES 槽能接受精妙升级（精妙自身的 isItemValid 校验仍会执行）。
  */
-@Mixin(Upgrades.class)
+@Mixin(value = Upgrades.class, remap = false)
 public abstract class UpgradesMixin {
 
     @Inject(method = "isUpgradeCardItem(Lnet/minecraft/world/item/ItemStack;)Z", at = @At("HEAD"), cancellable = true, remap = false)
